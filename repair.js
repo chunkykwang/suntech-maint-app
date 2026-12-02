@@ -40,7 +40,7 @@
     var n = myJobs().length;
     $('jobsCnt').hidden = !n; $('jobsCnt').textContent = n;
     $('jobsSub').textContent = isAdmin() ? 'งานที่จ่ายแล้วยังไม่ปิด (ทุกคน)' : 'งานที่ admin จ่ายให้';
-    $('tAssign').hidden = !isAdmin();
+    $('tAssign').hidden = !isAdmin(); $('tChoices').hidden = !isAdmin();
   }
   window.addEventListener('online', function () { paint(); sync(); refresh(); });
   window.addEventListener('offline', paint);
@@ -103,7 +103,7 @@
     if (M.techs.indexOf(tech) >= 0) $('tech').value = tech;
     $('mtype').innerHTML = opt('', '— เลือกประเภท —') + uniq(M.machines.map(function (m) { return m.type; })).map(function (t) { return opt(t); }).join('');
     if (mt) { $('mtype').value = mt; onType(); if (eq) { $('eq').value = eq; onEq(); } }
-    paintDrive();
+    paintDrive(); paintChoiceFields();
     if (first) {
       show('menu');
       if (URLQ && URLQ.get('new') === '1') fromManual();
@@ -186,7 +186,7 @@
       $('pb').value = job.pb;
     }
     $('mtype').disabled = close; $('eq').disabled = close || !$('mtype').value;
-    showDown();
+    showDown(); paintChoiceFields();
     show('form');
   }
 
@@ -294,7 +294,98 @@
     var al = f('alarm_code', 'alarm_id', hit.alarm_id), st = hit.stalled_step_id && f('cycle_step', 'step_id', hit.stalled_step_id), io = hit.faulty_io_id && f('io_point', 'io_id', hit.faulty_io_id);
     return { log: hit, txt: [almLabel(al) || hit.alarm_id, hit.unit, st ? 'Step ' + st.seq + '. ' + st.step_th : '', io ? 'Sensor ' + io.symbol + ' ' + io.name_th : ''].filter(Boolean).join(' · ') };
   }
-  $('sec').addEventListener('change', function () { $('secOtherF').hidden = $('sec').value !== OTHER; });
+  $('sec').addEventListener('change', function () { $('secOtherF').hidden = $('sec').value !== OTHER; paintChoiceFields(); });
+  $('mtype').addEventListener('change', function () { paintChoiceFields(); });
+
+  /* ---------- Cause / Reason / Solution: เลือก choice + note หรือ พิมพ์เอง ---------- */
+  var CF = ['cause', 'reason', 'sol'], CMODE = {};
+  var CF_LABEL = { cause: 'Cause of problem', reason: 'Reason', sol: 'Solution' };
+  CF.forEach(function (f) { CMODE[f] = ls('rep_cmode_' + f) || 'choice'; });
+  function choicesFor(f) {
+    var t = $('mtype').value, sec = $('sec').value === OTHER ? '' : $('sec').value;
+    return ((M && M.choices) || []).filter(function (c) {
+      return c.active && c.field === f && (!c.type || c.type === t) && (!c.sector || c.sector === sec);
+    }).sort(function (a, b) { return (b.sector ? 2 : 0) + (b.type ? 1 : 0) - ((a.sector ? 2 : 0) + (a.type ? 1 : 0)) || (a.text > b.text ? 1 : -1); });
+  }
+  // ใส่ตัวเลือกโหมด + dropdown + note ให้ 3 ช่อง (สร้างครั้งเดียว)
+  (function buildChoiceUi() {
+    CF.forEach(function (f) {
+      var ta = $(f), fld = ta.parentNode;
+      var mode = document.createElement('div'); mode.className = 'cmode'; mode.id = f + 'M';
+      mode.innerHTML = '<button type="button" data-m="choice">เลือก choice</button><button type="button" data-m="text">พิมพ์เอง</button>';
+      var box = document.createElement('div'); box.className = 'cbox'; box.id = f + 'C';
+      box.innerHTML = '<select id="' + f + 'Sel" aria-label="' + CF_LABEL[f] + ' choice"></select><span class="err"></span>' +
+        '<input id="' + f + 'Note" type="text" placeholder="note เพิ่มเติม (ไม่บังคับ)" aria-label="' + CF_LABEL[f] + ' note">';
+      fld.insertBefore(mode, ta); fld.insertBefore(box, ta);
+      mode.querySelectorAll('[data-m]').forEach(function (b) {
+        b.onclick = function () {
+          var was = CMODE[f]; CMODE[f] = b.dataset.m; ls('rep_cmode_' + f, CMODE[f]);
+          if (was === 'choice' && CMODE[f] === 'text') composeField(f);       // ที่เลือกไว้ไปต่อในช่องพิมพ์
+          paintChoiceField(f);
+        };
+      });
+      $(f + 'Sel').addEventListener('change', function () { setErr($(f + 'Sel'), ''); composeField(f); });
+      $(f + 'Note').addEventListener('input', function () { composeField(f); });
+    });
+  })();
+  function composeField(f) {
+    if (CMODE[f] !== 'choice' || $(f + 'C').hidden) return;
+    var c = $(f + 'Sel').value, n = $(f + 'Note').value.trim();
+    $(f).value = c ? c + (n ? ' — ' + n : '') : '';
+  }
+  function paintChoiceField(f) {
+    var list = choicesFor(f), useChoice = CMODE[f] === 'choice' && list.length > 0;
+    var cur = $(f + 'Sel').value;
+    $(f + 'Sel').innerHTML = opt('', list.length ? '— เลือก ' + CF_LABEL[f] + ' —' : '— ยังไม่มี choice —') + list.map(function (c) { return opt(c.text); }).join('');
+    if (cur && list.some(function (c) { return c.text === cur; })) $(f + 'Sel').value = cur;
+    $(f + 'M').hidden = !list.length;                 // ไม่มี choice ของเครื่อง/sector นี้ = พิมพ์เองอย่างเดียว
+    $(f + 'M').querySelectorAll('[data-m]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === (useChoice ? 'choice' : 'text'))); });
+    $(f + 'C').hidden = !useChoice; $(f).hidden = useChoice;
+    if (useChoice) composeField(f);
+  }
+  function paintChoiceFields() { if (M) CF.forEach(paintChoiceField); }
+
+  /* ---------- admin: ตั้งค่า choice ---------- */
+  var CH_FIELD = 'cause';
+  function renderChoices() {
+    if (!isAdmin()) { show('menu'); return; }
+    $('chField').innerHTML = CF.map(function (f) { return '<button type="button" role="tab" data-f="' + f + '" aria-selected="' + (f === CH_FIELD) + '">' + CF_LABEL[f] + '</button>'; }).join('');
+    $('chField').querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { CH_FIELD = b.dataset.f; renderChoices(); }; });
+    var types = uniq(M.machines.map(function (m) { return m.type; })), tv = $('chType').value, fv = $('chFType').value;
+    $('chType').innerHTML = opt('', 'ทุกประเภท') + types.map(function (t) { return opt(t); }).join(''); $('chType').value = tv;
+    $('chFType').innerHTML = opt('', 'แสดงทุกประเภท') + types.map(function (t) { return opt(t); }).join(''); $('chFType').value = fv;
+    paintChSec();
+    var L = ((M && M.choices) || []).filter(function (c) { return c.field === CH_FIELD && (!$('chFType').value || !c.type || c.type === $('chFType').value); });
+    $('chCount').textContent = L.filter(function (c) { return c.active; }).length + ' ใช้งาน · ' + L.filter(function (c) { return !c.active; }).length + ' ปิดไว้';
+    $('chList').innerHTML = L.length ? L.map(function (c) {
+      return '<div class="chr' + (c.active ? '' : ' off') + '"><div><b>' + esc(c.text) + '</b><div class="mu">' + esc((c.type || 'ทุกประเภท') + ' · ' + (c.sector || 'ทุก Sector') + ' · ' + c.id) + '</div></div>' +
+        '<button type="button" class="btn ghost sm" data-id="' + esc(c.id) + '" data-on="' + (c.active ? '0' : '1') + '">' + (c.active ? 'ปิดใช้' : 'เปิดใช้') + '</button></div>';
+    }).join('') : '<div class="empty">ยังไม่มี choice ของ ' + CF_LABEL[CH_FIELD] + '</div>';
+    $('chList').querySelectorAll('[data-id]').forEach(function (b) {
+      b.onclick = function () { chCall('repair.choiceSet', { id: b.dataset.id, active: b.dataset.on === '1' }, b); };
+    });
+  }
+  function paintChSec() {
+    var t = $('chType').value, sv = $('chSec').value;
+    var S = t ? (M.sectors[t] || []) : uniq([].concat.apply([], Object.keys(M.sectors || {}).map(function (k) { return M.sectors[k]; })));
+    $('chSec').innerHTML = opt('', 'ทุก Sector') + S.map(function (x) { return opt(x); }).join(''); $('chSec').value = S.indexOf(sv) >= 0 ? sv : '';
+  }
+  $('chType').addEventListener('change', paintChSec);
+  $('chFType').addEventListener('change', renderChoices);
+  function chCall(action, args, btn) {
+    if (!navigator.onLine) { toast('ต้องต่อเน็ตเพื่อบันทึก'); return; }
+    if (btn) btn.disabled = true;
+    call(action, Object.assign({ adminPw: Session.adminPw() }, args), 30000).then(function (r) {
+      M.choices = r.choices || []; Store.set('repair.init', M).catch(function () {});
+      if (btn) btn.disabled = false; renderChoices(); paintChoiceFields();
+      toast(action === 'repair.choiceAdd' ? (r.duplicate ? 'มี choice นี้อยู่แล้ว' : 'เพิ่มแล้ว') : 'บันทึกแล้ว');
+    }, function (er) { if (btn) btn.disabled = false; toast('บันทึกไม่ได้: ' + er.message); });
+  }
+  $('chAdd').onclick = function () {
+    var t = $('chText').value.trim(); if (!t) { toast('ใส่ข้อความ choice'); $('chText').focus(); return; }
+    chCall('repair.choiceAdd', { field: CH_FIELD, type: $('chType').value, sector: $('chSec').value, text: t }, $('chAdd'));
+    $('chText').value = '';
+  };
 
   // ย่อรูปก่อนเก็บ/ส่ง: ไม่เกิน ~60 KB ต่อรูป (เดิม ~200 KB) — ลดคุณภาพก่อน ถ้ายังใหญ่ค่อยลดขนาดภาพ
   var PHOTO_MAX_KB = 60, PHOTO_MAX_PX = 1280;
@@ -382,13 +473,17 @@
     $(x).addEventListener('click', function () { photos[k] = null; $(pv).outerHTML = '<div class="ph" id="' + pv + '">ยังไม่มีรูป</div>'; $(x).hidden = true; });
   });
 
-  function setErr(el, msg) { el.setAttribute('aria-invalid', msg ? 'true' : 'false'); var e = el.parentElement.querySelector('.err'); if (e) e.textContent = msg || ''; }
+  function setErr(el, msg) { el.setAttribute('aria-invalid', msg ? 'true' : 'false'); var n = el.nextElementSibling, e = n && n.classList.contains('err') ? n : el.parentElement.querySelector('.err'); if (e) e.textContent = msg || ''; }
   function validate() {
     var first = null;
     var need = MODE === 'assign' ? ['tech', 'date', 'mtype', 'eq', 'pb']
       : ['tech', 'date', 't1', 't2', 'mtype', 'eq', 'pb', 'sec', 'cause', 'reason', 'sol'];
+    CF.forEach(composeField);
     need.forEach(function (id) {
-      var el = $(id), bad = !String(el.value).trim(); setErr(el, bad ? 'กรุณากรอกช่องนี้' : ''); if (bad && !first) first = el;
+      var el = $(id), ch = CF.indexOf(id) >= 0 && CMODE[id] === 'choice' && !$(id + 'C').hidden ? $(id + 'Sel') : null;
+      var bad = !String(el.value).trim();
+      if (ch) { setErr(ch, bad ? 'เลือก choice (หรือกด "พิมพ์เอง")' : ''); setErr(el, ''); if (bad && !first) first = ch; return; }
+      setErr(el, bad ? 'กรุณากรอกช่องนี้' : ''); if (bad && !first) first = el;
     });
     if (MODE !== 'assign') {
       if ($('sec').value === OTHER) { var el = $('secOther'), bad = !el.value.trim(); setErr(el, bad ? 'กรุณาระบุ Sector' : ''); if (bad && !first) first = el; }
@@ -459,6 +554,7 @@
   });
   function resetForm() {
     ['pb', 'cause', 'reason', 'sol', 'secOther', 't1', 't2'].forEach(function (i) { $(i).value = ''; });
+    CF.forEach(function (f) { if ($(f + 'Sel')) { $(f + 'Sel').value = ''; $(f + 'Note').value = ''; } });
     ['x1', 'x2'].forEach(function (i) { if (!$(i).hidden) $(i).click(); });
     REFS = []; paintRefs();
     $('mtype').value = ''; onType();
@@ -750,10 +846,11 @@
     if (v !== 'jobs') LAST_ASSIGN = null;
     VIEW = v;
     $('v-menu').hidden = v !== 'menu';
-    $('frm').hidden = v !== 'form'; $('v-list').hidden = v !== 'list'; $('v-jobs').hidden = v !== 'jobs'; $('v-detail').hidden = v !== 'detail'; $('v-share').hidden = v !== 'share';
+    $('frm').hidden = v !== 'form'; $('v-list').hidden = v !== 'list'; $('v-jobs').hidden = v !== 'jobs'; $('v-detail').hidden = v !== 'detail'; $('v-share').hidden = v !== 'share'; $('v-choices').hidden = v !== 'choices';
     if (v === 'list') { renderList(); loadAll(); }
     if (v === 'detail') renderDetail();
     if (v === 'share') renderShare();
+    if (v === 'choices') renderChoices();
     if (v === 'jobs') { renderJobs(); refreshJobs(); }
     paint();
     window.scrollTo(0, 0);

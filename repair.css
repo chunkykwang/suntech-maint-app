@@ -123,3 +123,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .almhd a{color:var(--red);font-weight:700;font-size:14px}
 .almtip{font-size:13px;background:var(--panel);border-radius:8px;padding:8px 10px;margin-bottom:8px;white-space:pre-wrap}
 .almlink{display:block;border:1px solid var(--ln);border-left:5px solid #8a4b2a;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;color:var(--ink);text-decoration:none;background:var(--chip)}
+
+/* choice ของ Cause / Reason / Solution */
+.cmode{display:flex;gap:6px;margin:2px 0 6px}
+.cmode button{border:1px solid var(--ln);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;min-height:34px;cursor:pointer}
+.cmode button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.cbox{display:grid;gap:6px}
+.cbox .note{margin:0}
+.segu{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 10px}
+.segu button{border:1px solid var(--ln);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+.segu button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.vt{display:flex;gap:10px;align-items:center;margin:0 2px 8px}
+.filters2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 2px 8px}
+.chr{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.chr.off{opacity:.55}
+.chr .mu{font-size:12px;color:var(--mu)}

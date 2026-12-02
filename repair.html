@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="repair.css?v=20261126c">
+<link rel="stylesheet" href="repair.css?v=20261202a">
 </head>
 <body>
 <header>
@@ -34,6 +34,7 @@
       <button type="button" class="tile" data-go="jobs"><span class="ti">&#9203;</span><b>งานรอปิด</b><small id="jobsSub">งานที่ admin จ่ายให้</small><span class="cnt" id="jobsCnt" hidden></span></button>
       <button type="button" class="tile" data-go="list"><span class="ti">&#128228;</span><b>ใบแจ้งซ่อมที่ส่งแล้ว</b><small>ทุกใบของทุกคน · กรองวันที่ / เครื่อง · ข้อความ LINE</small></button>
       <button type="button" class="tile adm" data-go="assign" id="tAssign" hidden><span class="ti">&#128203;</span><b>จ่ายงาน</b><small>เฉพาะ admin</small></button>
+      <button type="button" class="tile adm" data-go="choices" id="tChoices" hidden><span class="ti">&#9881;</span><b>ตั้งค่า choice</b><small>Cause / Reason / Solution · เฉพาะ admin</small></button>
     </div>
   </section>
 
@@ -133,6 +134,23 @@
     <div id="list"></div>
   </section>
 
+  <section id="v-choices" hidden>
+    <div class="vt"><button type="button" class="btn ghost sm" data-menu>&#8592; เมนู</button><h2 style="margin:0">ตั้งค่า choice</h2></div>
+    <p class="note">ช่างเลือก choice แทนการพิมพ์ในช่อง Cause of problem / Reason / Solution (มีช่อง note ให้พิมพ์เพิ่ม) · ผูกกับ Machine type / Sector ได้ ว่าง = ใช้ทุกเครื่อง</p>
+    <div class="segu" id="chField" role="tablist"></div>
+    <section class="card">
+      <h2>เพิ่ม choice</h2>
+      <div class="row">
+        <div class="f"><label for="chType">Machine type</label><select id="chType"></select></div>
+        <div class="f"><label for="chSec">Sector</label><select id="chSec"></select></div>
+      </div>
+      <div class="f"><label for="chText">ข้อความ choice</label><input id="chText" maxlength="200" placeholder="เช่น Thermal relay trip"></div>
+      <div class="acts"><button type="button" class="btn pri" id="chAdd">+ เพิ่ม</button></div>
+    </section>
+    <div class="filters2"><select id="chFType" aria-label="กรอง Machine type"></select><span class="note" id="chCount"></span></div>
+    <div id="chList"></div>
+  </section>
+
   <section id="v-share" hidden>
     <div class="okbox" role="status" aria-live="polite"><p id="shStat"></p></div>
     <section class="card"><h2>ข้อความสำหรับ LINE</h2>
@@ -169,11 +187,11 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="lightbox" id="lb" hidden><img id="lbImg" alt="รูปตัวอย่างหน้างาน"><button type="button" class="btn" id="lbX">ปิด</button></div>
 
-<script src="config.js?v=20261126c"></script>
-<script src="store.js?v=20261126c"></script>
-<script src="session.js?v=20261126c"></script>
-<script src="api.js?v=20261126c"></script>
-<script src="repair.js?v=20261126c"></script>
+<script src="config.js?v=20261202a"></script>
+<script src="store.js?v=20261202a"></script>
+<script src="session.js?v=20261202a"></script>
+<script src="api.js?v=20261202a"></script>
+<script src="repair.js?v=20261202a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
