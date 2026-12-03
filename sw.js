@@ -5,7 +5,7 @@
  * ทำให้ไฟล์ HTML กับ JS เป็นเวอร์ชันเดียวกันเสมอ (เคยค้างเพราะหน้าใหม่ไปเจอ JS เก่าในเครื่อง)
  * (ข้อมูลจาก Google Sheets จะไม่ถูก cache ที่นี่ — จะเก็บใน IndexedDB ของแอปแทน)
  */
-const VERSION = 'v1.0.0-piping.22';
+const VERSION = 'v1.0.0-upload.23';
 const CACHE = 'suntech-maint-' + VERSION;
 const SHELL = [
   './',
@@ -34,6 +34,9 @@ const SHELL = [
   './manual.js',
   './piping.html',
   './piping-shim.js',
+  './upload.html',
+  './upload.css',
+  './upload.js',
   './config.js',
   './store.js',
   './api.js',

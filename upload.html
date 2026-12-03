@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Upload picture</title>
+<meta name="theme-color" content="#0f2f2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="repair.css?v=20261203b">
+<link rel="stylesheet" href="overhaul.css?v=20261203b">
+<link rel="stylesheet" href="upload.css?v=20261203b">
+</head>
+<body>
+<header>
+  <a class="back" href="other.html">&#8592; Other</a>
+  <h1>UPLOAD PICTURE</h1>
+  <div class="sync">
+    <span id="net" class="pill" role="status" aria-live="polite">…</span>
+    <span id="pending" class="pill wait" hidden></span>
+    <button id="bSync" type="button" hidden>ส่งตอนนี้</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>รอบ upload ใหม่</h2>
+    <div class="row">
+      <div class="f"><label for="uTitle">Title <span class="req">*</span></label><input id="uTitle" maxlength="60" autocomplete="off" placeholder="เช่น Overhaul pump 480143"></div>
+      <div class="f"><label for="uDate">วันที่</label><input id="uDate" type="date"></div>
+    </div>
+    <p class="note">จะเก็บในโฟลเดอร์ <b id="uFolder">YYYYMMDD-Title</b> ใน Drive › Upload picture</p>
+    <div class="picbtns">
+      <label class="btn" for="uCam">ถ่ายรูป</label>
+      <label class="btn ghost" for="uGal">เลือกจากคลัง (หลายรูป)</label>
+    </div>
+    <input id="uCam" type="file" accept="image/*" capture="environment" hidden>
+    <input id="uGal" type="file" accept="image/*" multiple hidden>
+    <p class="note" id="uInfo">รูปย่อเหลือ ~50–60 KB ก่อนส่ง · ตั้งชื่อรูปเองได้ ถ้าเว้นว่างจะใช้ Title_01, Title_02 …</p>
+    <div class="ugrid" id="uGrid"></div>
+    <div class="acts">
+      <button type="button" class="btn ghost" id="bClear">ล้าง</button>
+      <button type="button" class="btn pri" id="bUpload" disabled>Upload</button>
+    </div>
+  </section>
+
+  <h3 class="subh">ประวัติการ upload ในเครื่องนี้</h3>
+  <div id="hist"></div>
+</main>
+
+<div id="lb" hidden><img id="lbImg" alt="รูปขยาย"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="pinwrap" id="pinWrap" hidden>
+  <form class="pinbox" id="pinForm">
+    <h2>ใส่ PIN ของเครื่อง</h2>
+    <p>ใส่ครั้งเดียว เครื่องจะจำไว้ (ขอ PIN จากหัวหน้างาน)</p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
+    <div class="pinerr" id="pinErr" role="alert"></div>
+    <button class="btn pri" type="submit" id="pinOk">ตกลง</button>
+  </form>
+</div>
+
+<script src="session.js?v=20261203b"></script>
+<script src="config.js?v=20261203b"></script>
+<script src="store.js?v=20261203b"></script>
+<script src="api.js?v=20261203b"></script>
+<script src="upload.js?v=20261203b"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
