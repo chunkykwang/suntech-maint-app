@@ -102,7 +102,7 @@
   }
   $('uTitle').addEventListener('input', paintFolder);
   $('uDate').addEventListener('input', paintFolder);
-  $('bClear').onclick = function () { if (!PHOTOS.length || confirm('ล้างรูปที่เลือกไว้ทั้งหมด?')) { PHOTOS = []; renderGrid(); $('uInfo').textContent = ''; } };
+  $('bClear').onclick = function () { if (!PHOTOS.length || confirm('ล้างรูปที่เลือกไว้ทั้งหมด?')) { PHOTOS = []; renderGrid(); $('uNote').value = ''; $('uInfo').textContent = ''; } };
 
   /* ---------- ส่ง ---------- */
   $('bUpload').onclick = function () {
@@ -111,11 +111,11 @@
     if (!PHOTOS.length) return;
     var id = 'up' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var b = { id: id, title: title, date: ($('uDate').value || today()).replace(/-/g, ''), folder: folderName(), at: today() + ' ' + new Date().toTimeString().slice(0, 5),
-              by: Session.user(), folderId: '', url: '', err: '',
+              by: Session.user(), folderId: '', url: '', err: '', note: $('uNote').value.trim(), noteDone: false,
               photos: PHOTOS.map(function (p, i) { return { key: id + '-' + (i + 1), name: p.name.trim() || defName(i), data: p.data, done: false }; }) };
     OUTBOX.push(b);
     Store.set('upload.outbox', OUTBOX).then(function () {
-      PHOTOS = []; renderGrid(); $('uTitle').value = ''; paintFolder(); $('uInfo').textContent = '';
+      PHOTOS = []; renderGrid(); $('uTitle').value = ''; $('uNote').value = ''; paintFolder(); $('uInfo').textContent = '';
       renderHist(); paint();
       toast(navigator.onLine ? 'กำลัง upload…' : 'เก็บไว้ในเครื่อง จะ upload เมื่อมีเน็ต');
       sync(true);
@@ -137,8 +137,12 @@
           return save().then(function () { renderHist(); paint(); return next(); });
         });
       }).then(function () {
+        if (!b.note || b.noteDone) return null;
+        return call('upl.note', { folderId: b.folderId, note: b.note, key: b.id, by: b.by, at: b.at, n: b.photos.length }, 60000)
+          .then(function () { b.noteDone = true; return save(); });
+      }).then(function () {
         OUTBOX.shift();
-        HIST.unshift({ id: b.id, title: b.title, folder: b.folder, url: b.url, at: b.at, by: b.by, n: b.photos.length, names: b.photos.map(function (x) { return x.saved || x.name; }) });
+        HIST.unshift({ id: b.id, note: b.note || '', title: b.title, folder: b.folder, url: b.url, at: b.at, by: b.by, n: b.photos.length, names: b.photos.map(function (x) { return x.saved || x.name; }) });
         HIST = HIST.slice(0, 30);
         return Promise.all([save(), Store.set('upload.hist', HIST)]).then(function () {
           syncing = false; renderHist(); paint(); toast('Upload ' + b.folder + ' ครบ ' + b.photos.length + ' รูป');
@@ -161,6 +165,7 @@
     }).concat(HIST.map(function (h) {
       return '<div class="ubatch"><div class="hd"><b>' + esc(h.folder) + '</b><span class="mu">' + esc(h.at) + '</span></div>' +
         '<div class="mu">' + h.n + ' รูป · ' + esc(h.names.slice(0, 4).join(', ')) + (h.names.length > 4 ? ' …' : '') + '</div>' +
+        (h.note ? '<div class="mu">Note: ' + esc(h.note.length > 120 ? h.note.slice(0, 118) + '…' : h.note) + '</div>' : '') +
         (h.url ? '<a href="' + esc(h.url) + '" target="_blank" rel="noopener">เปิดโฟลเดอร์ใน Drive ↗</a>' : '') + '</div>';
     }));
     $('hist').innerHTML = rows.length ? rows.join('') : '<div class="empty">ยังไม่เคย upload จากเครื่องนี้</div>';
