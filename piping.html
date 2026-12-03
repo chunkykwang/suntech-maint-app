@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Piping Diagram Builder</title>
+<meta name="theme-color" content="#17506b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#10232e; --muted:#5b6f7b; --line:#cbd8e0; --bg:#dfe7ec; --panel:#f4f7f9;
+  --teal:#17506b; --teal2:#1f6a8c; --teal-soft:#d6e6ee; --tool:#8fb0c3; --accent:#e8a33d;
+  --green:#d7f0d9; --danger:#b42318;
+  --font:'IBM Plex Sans Thai','Noto Sans Thai',Tahoma,system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:var(--font);color:var(--ink);background:var(--bg);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:auto 1fr;height:100%}
+/* top bar */
+#topbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--teal);color:#fff;min-height:48px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#topbar::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;margin-right:6px}
+.brand svg{flex:none}
+.brand small{font-weight:400;opacity:.7;font-size:11px;display:block;line-height:1}
+.tb{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;white-space:nowrap;font-size:13px}
+.tb:hover{background:rgba(255,255,255,.18)}
+.tb:disabled{opacity:.35;cursor:default}
+.tb.icon{width:34px;padding:0;justify-content:center}
+.tb.primary{background:var(--accent);border-color:var(--accent);color:#1d1404;font-weight:600}
+.tb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sep{width:1px;height:24px;background:rgba(255,255,255,.2);margin:0 2px;flex:none}
+.grow{flex:1}
+#cloudState{font-size:11px;opacity:.75;white-space:nowrap}
+.mobile-only{display:none}
+/* layout */
+#main{display:grid;grid-template-columns:250px 1fr 300px;min-height:0;position:relative}
+#toolbox{background:var(--tool);display:flex;flex-direction:column;min-height:0;border-right:1px solid #7a9db1}
+#toolbox .tbhead{padding:10px 10px 8px;background:#7fa3b8}
+#toolbox .tbhead h2{margin:0 0 6px;font-size:15px;text-align:center;color:#0d2a38;letter-spacing:.3px}
+#search{width:100%;height:32px;border-radius:8px;border:1px solid #6d93a8;padding:0 10px;background:#f6fafc;font-size:13px}
+#toolList{overflow-y:auto;flex:1;padding:6px 8px 20px}
+.cat{margin-top:8px}
+.cat > button{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:6px 4px;font-weight:600;font-size:12.5px;color:#0d2a38;cursor:pointer;text-transform:uppercase;letter-spacing:.4px}
+.cat > button span.n{font-weight:400;opacity:.6}
+.cat.closed .items{display:none}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.item{background:#fff;border:1px solid #a9c2d0;border-radius:8px;padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:grab;user-select:none;touch-action:pan-y;transition:border-color .12s, box-shadow .12s}
+.item:hover{border-color:var(--teal);box-shadow:0 2px 6px rgba(23,80,107,.18)}
+.item.armed{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.item svg{width:100%;height:42px}
+.item .nm{font-size:11px;line-height:1.15;text-align:center;font-weight:500}
+.item .th{font-size:10px;line-height:1.1;color:var(--muted);text-align:center}
+.pipeTpl{background:#e9f1f5;border:1px solid #a9c2d0;border-radius:10px;padding:8px;margin:4px 0 2px}
+.pipeTpl h3{margin:0 0 6px;font-size:12px;color:#0d2a38}
+.pipeTpl label{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.pipeTpl select,.pipeTpl input{width:100%;height:28px;border:1px solid #b9cdd8;border-radius:6px;padding:0 6px;font-size:12px;background:#fff}
+.pipeTpl .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* stage */
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--bg)}
+#svg{width:100%;height:100%;display:block;touch-action:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#svg.panning{cursor:grabbing}
+#svg.placing{cursor:crosshair}
+.hit{cursor:move}
+.pipehit{cursor:pointer}
+.port{cursor:crosshair}
+.handle{cursor:grab}
+#zoomCtl{position:absolute;right:12px;bottom:12px;display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 2px 10px rgba(16,35,46,.12)}
+#zoomCtl button{width:32px;height:32px;border:0;background:none;border-radius:7px;cursor:pointer;font-size:16px;color:var(--teal)}
+#zoomCtl button:hover{background:var(--teal-soft)}
+#zoomPct{min-width:46px;text-align:center;font-size:12px;align-self:center;color:var(--muted);font-family:var(--mono)}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(16,35,46,.88);color:#fff;font-size:12.5px;padding:7px 14px;border-radius:20px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#hint.show{opacity:1}
+#ghost{position:fixed;pointer-events:none;z-index:50;width:70px;height:50px;opacity:.85;display:none}
+/* props */
+#props{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;min-height:0;padding:12px 14px 30px}
+#props h2{font-size:14px;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+#props .sub{font-size:11.5px;color:var(--muted);margin:0 0 10px}
+#props .pv{width:46px;height:34px;background:#fff;border:1px solid var(--line);border-radius:6px;flex:none}
+.f{margin-bottom:9px}
+.f label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px;font-weight:500}
+.f input,.f select,.f textarea{width:100%;border:1px solid #c3d2db;border-radius:7px;padding:6px 8px;font-size:13px;background:#fff;outline:none}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--teal2);box-shadow:0 0 0 3px rgba(31,106,140,.15)}
+.f textarea{min-height:56px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid4 .f input{text-align:center;padding:6px 2px}
+.sec{border-top:1px solid var(--line);margin:12px 0 8px;padding-top:10px;font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.5px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.pb{height:32px;padding:0 10px;border:1px solid #c3d2db;background:#fff;border-radius:7px;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.pb:hover{border-color:var(--teal2);color:var(--teal)}
+.pb.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.pb.danger{color:var(--danger);border-color:#e7b4ae}
+.pb.danger:hover{background:#fdf0ee}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--teal)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:6px;border:1px solid #9fb3bf;cursor:pointer}
+.sw.on{outline:2px solid var(--teal);outline-offset:2px}
+.ref{font-size:11px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;line-height:1.55}
+.ref b{color:var(--ink);font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:12px;border:1px solid #b9cdd8;background:#fff;cursor:pointer}
+.chip:hover{border-color:var(--teal2);background:var(--teal-soft)}
+.kbd{font-family:var(--mono);font-size:10.5px;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
+.help{font-size:12px;color:var(--muted);line-height:1.7}
+.stat{display:flex;gap:8px;margin:8px 0}
+.stat div{flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.stat b{display:block;font-size:18px;color:var(--teal)}
+.stat span{font-size:11px;color:var(--muted)}
+/* modal */
+#modalBack{position:fixed;inset:0;background:rgba(10,25,33,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+#modalBack.show{display:flex}
+#modal{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#modal.wide{max-width:1100px}
+.bomwrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:10px}
+.bom{border-collapse:collapse;width:100%;font-size:12.5px;min-width:860px}
+.bom th{position:sticky;top:0;background:var(--teal);color:#fff;font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap;z-index:1}
+.bom td{padding:5px 8px;border-bottom:1px solid #e3eaef;vertical-align:middle}
+.bom tr.sec td{background:var(--teal-soft);font-weight:700;color:var(--teal);font-size:11.5px;letter-spacing:.4px;text-transform:uppercase}
+.bom td.q{text-align:right;font-family:var(--mono);font-weight:600}
+.bom td.tags{color:var(--muted);font-size:11.5px;max-width:220px}
+.bom input{width:100%;min-width:90px;border:1px solid transparent;border-radius:5px;padding:3px 5px;font-size:12px;background:transparent}
+.bom input:hover{border-color:#c3d2db;background:#fff}
+.bom input:focus{border-color:var(--teal2);background:#fff;outline:none}
+.bom .auto{font-size:10px;background:#fff4d6;color:#7a5200;border-radius:4px;padding:1px 5px;margin-left:5px;font-weight:600}
+.bomhead{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.bomhead b{color:var(--ink)}
+#modal header{padding:14px 18px 6px;font-weight:600;font-size:16px}
+#modal .body{padding:6px 18px 12px;overflow-y:auto;font-size:13.5px}
+#modal footer{padding:10px 18px 14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#modal footer button{height:36px;padding:0 16px;border-radius:8px;border:1px solid #c3d2db;background:#fff;cursor:pointer}
+#modal footer button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+#modal footer button.dan{background:var(--danger);border-color:var(--danger);color:#fff}
+#modal textarea{width:100%;min-height:200px;font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.dlist{display:flex;flex-direction:column;gap:6px}
+.drow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.drow .t{flex:1;min-width:0}
+.drow .t b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .t span{font-size:11.5px;color:var(--muted)}
+.menu{position:fixed;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:5px;z-index:90;display:none;min-width:230px}
+.menu button{display:flex;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13px;gap:8px;align-items:center}
+.menu button:hover{background:var(--teal-soft)}
+.menu button small{color:var(--muted);margin-left:auto;font-family:var(--mono);font-size:10.5px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#10232e;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:all .2s;z-index:120;pointer-events:none;max-width:90%}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#scrim{display:none}
+/* responsive */
+@media (max-width: 1100px){
+  #main{grid-template-columns:220px 1fr 270px}
+}
+@media (max-width: 860px){
+  .mobile-only{display:inline-flex}
+  .brand > div{display:none}
+  .desk-only{display:none !important}
+  #main{grid-template-columns:1fr}
+  #toolbox{position:absolute;left:0;top:0;bottom:0;width:min(290px,86vw);z-index:30;transform:translateX(-102%);transition:transform .22s;box-shadow:6px 0 24px rgba(0,0,0,.2)}
+  #toolbox.open{transform:none}
+  #props{position:absolute;left:0;right:0;bottom:0;max-height:58%;z-index:30;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(102%);transition:transform .22s;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+  #props.open{transform:none}
+  #scrim.show{display:block;position:absolute;inset:0;background:rgba(0,0,0,.18);z-index:25}
+  .item svg{height:38px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <a class="tb icon" href="other.html" title="กลับไป Other" aria-label="กลับไป Other" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="6" fill="#e8a33d"/><path d="M5 17h5l3-6 3 6h5" stroke="#1d1404" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="13" cy="11" r="2.2" fill="#1d1404"/></svg>
+      <div>Piping Diagram<small>P&amp;ID builder · ISA-5.1 / ISO 10628</small></div>
+    </div>
+    <button class="tb icon mobile-only" id="btnTools" title="กล่องเครื่องมือ"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="sep desk-only"></div>
+    <button class="tb icon" id="btnUndo" title="ย้อนกลับ (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="tb icon" id="btnRedo" title="ทำซ้ำ (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="tb icon" id="btnRot" title="หมุน 90° (R)"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button class="tb icon" id="btnDel" title="ลบ (Delete)"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    <div class="sep"></div>
+    <button class="tb" id="btnNew" title="แบบใหม่"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span class="desk-only">ใหม่</span></button>
+    <button class="tb" id="btnOpen" title="เปิดแบบ"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="desk-only">เปิด</span></button>
+    <button class="tb primary" id="btnSave" title="บันทึก (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8M7 21v-7h10v7"/></svg><span class="desk-only">บันทึก</span></button>
+    <button class="tb" id="btnBom" title="Bill of Materials"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg><span class="desk-only">BOM</span></button>
+    <button class="tb" id="btnExport" title="ส่งออก"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span class="desk-only">ส่งออก</span></button>
+    <span id="cloudState" class="desk-only"></span>
+    <div class="grow"></div>
+    <button class="tb icon mobile-only" id="btnProps" title="รายละเอียด"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="15" cy="18" r="2"/></svg></button>
+  </div>
+  <div id="main">
+    <aside id="toolbox">
+      <div class="tbhead">
+        <h2>Toolbox</h2>
+        <input id="search" placeholder="ค้นหาสัญลักษณ์… เช่น ball, ปั๊ม, PI" autocomplete="off">
+      </div>
+      <div id="toolList"></div>
+    </aside>
+    <section id="stage">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="gridMinor" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#eef3f6" stroke-width="1"/></pattern>
+          <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="url(#gridMinor)"/><path d="M50 0H0V50" fill="none" stroke="#dde7ed" stroke-width="1"/></pattern>
+          <filter id="sh" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0b2533" flood-opacity=".18"/></filter>
+        </defs>
+        <g id="world"></g>
+      </svg>
+      <div id="hint"></div>
+      <div id="zoomCtl">
+        <button id="zOut" title="ซูมออก">−</button>
+        <span id="zoomPct">100%</span>
+        <button id="zIn" title="ซูมเข้า">+</button>
+        <button id="zFit" title="พอดีแผ่นงาน">⤢</button>
+      </div>
+      <div id="scrim"></div>
+    </section>
+    <aside id="props"></aside>
+  </div>
+</div>
+<svg id="ghost"></svg>
+<div id="modalBack"><div id="modal"><header></header><div class="body"></div><footer></footer></div></div>
+<div class="menu" id="exportMenu">
+  <button data-x="png">🖼️ รูปภาพ PNG <small>.png</small></button>
+  <button data-x="svg">📐 เวกเตอร์ SVG <small>.svg</small></button>
+  <button data-x="lines">📋 Line list (รายการท่อ) <small>.csv</small></button>
+  <button data-x="bom">🧾 Bill of Materials (BOM) <small>.xlsx</small></button>
+  <button data-x="comps">🔧 Equipment / Valve list <small>.csv</small></button>
+  <button data-x="json">💾 ไฟล์แบบ (นำเข้าภายหลังได้) <small>.json</small></button>
+  <button data-x="import">📂 นำเข้าไฟล์ .json</button>
+</div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script src="session.js?v=20261203a"></script>
+<script>Session.require();</script>
+<script src="config.js?v=20261203a"></script>
+<script src="store.js?v=20261203a"></script>
+<script src="api.js?v=20261203a"></script>
+<script src="piping-shim.js?v=20261203a"></script>
+<script>
+'use strict';
+/* ============================================================
+   Constants
+   ============================================================ */
+const GRID = 10, STUB = 20;
+const SHEET = { w: 1680, h: 1188 };
+const FONT = "'IBM Plex Sans Thai','Noto Sans Thai',Tahoma,Arial,sans-serif";
+const INK = '#111';
+const DIRV = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
+const OPP = { l: 'r', r: 'l', u: 'd', d: 'u' };
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const snap = v => Math.round(v / GRID) * GRID;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* Line types per ISA-5.1 */
+const LINES = {
+  main:   { name: 'Process line (หลัก)', w: 2.6, flow: true },
+  sec:    { name: 'Process รอง / Utility', w: 1.6, flow: true },
+  future: { name: 'Future / ยังไม่ติดตั้ง', w: 1.6, dash: '12 6', flow: true },
+  inner:  { name: 'ท่อภายในเครื่อง (dash-dot)', w: 1.6, dash: '14 4 2 4', flow: true },
+  imp:    { name: 'Instrument process connection', w: 1 },
+  elec:   { name: 'Electric signal', w: 1, dash: '7 4' },
+  pneu:   { name: 'Pneumatic signal', w: 1, marks: 'slash2' },
+  hyd:    { name: 'Hydraulic signal', w: 1, marks: 'L' },
+  cap:    { name: 'Capillary tube', w: 1, marks: 'x' },
+  data:   { name: 'Data link / Software', w: 1, marks: 'o' },
+};
+/* Services – colors after ASME A13.1 pipe marking */
+const SERVICES = [
+  { c: '',    n: '— ไม่ระบุ —',                color: INK },
+  { c: 'CHM', n: 'Chemical (toxic / corrosive)', color: '#e0620d' },
+  { c: 'FL',  n: 'Flammable (solvent / gas)',    color: '#c99700' },
+  { c: 'OIL', n: 'Combustible (oil)',            color: '#7c4a1e' },
+  { c: 'PW',  n: 'Process water',                color: '#15803d' },
+  { c: 'DIW', n: 'DI water',                     color: '#15803d' },
+  { c: 'CWS', n: 'Cooling water supply',         color: '#15803d' },
+  { c: 'CWR', n: 'Cooling water return',         color: '#15803d' },
+  { c: 'CA',  n: 'Compressed air',               color: '#1d4ed8' },
+  { c: 'N2',  n: 'Nitrogen',                     color: '#6d28d9' },
+  { c: 'VAC', n: 'Vacuum',                       color: '#475569' },
+  { c: 'ST',  n: 'Steam',                        color: '#6d28d9' },
+  { c: 'EX',  n: 'Exhaust',                      color: '#475569' },
+  { c: 'DR',  n: 'Drain',                        color: '#334155' },
+  { c: 'FW',  n: 'Fire water',                   color: '#dc2626' },
+];
+const SVC = Object.fromEntries(SERVICES.map(s => [s.c, s]));
+const SIZES = ['DN8 (1/4")','DN10 (3/8")','DN15 (1/2")','DN20 (3/4")','DN25 (1")','DN32 (1¼")','DN40 (1½")','DN50 (2")','DN65 (2½")','DN80 (3")','DN100 (4")','DN150 (6")','DN200 (8")','Ø6 mm tube','Ø8 mm tube','Ø10 mm tube','Ø12 mm tube'];
+const MATERIALS = ['SUS304','SUS316L','PVC','CPVC','PP','PVDF','PFA','PTFE','HDPE','CS','GI','Copper','PU tube','Nylon tube'];
+const FILLS = ['#ffffff', '#f1f1f1', '#e3f0f7', '#dff3e2', '#fff4d6', '#f0e6f7', '#eceff1'];
+const INST_CODES = ['PI','PT','PIC','PSH','PSL','PG','TI','TT','TIC','TSH','TE','FI','FT','FIC','FQ','FE','LI','LT','LIC','LSH','LSL','LG','AI','AT','AIC','SI','WI','VI','HS','ZS','XV'];
+
+/* ============================================================
+   Symbol library
+   ============================================================ */
+const SW = 'stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+const W = SW + ' fill="#fff"';
+const N = SW + ' fill="none"';
+const K = SW + ' fill="' + INK + '"';
+const P2 = [{ id: 'a', x: -20, y: 0, d: 'l' }, { id: 'b', x: 20, y: 0, d: 'r' }];
+const bow = () => `<path d="M-20 -10 L0 0 L-20 10 Z M20 -10 L0 0 L20 10 Z" ${W}/>`;
+const ln = (x1, y1, x2, y2, a = N) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a}/>`;
+// upright text inside a rotated/flipped node
+const mkT = n => (x, y, str, o = {}) => `<text transform="translate(${x} ${y}) scale(${n.fx || 1} 1) rotate(${-(n.rot || 0)})" text-anchor="${o.a || 'middle'}" dominant-baseline="central" font-size="${o.s || 11}" font-weight="${o.w || 400}" fill="${o.c || INK}" font-family="${FONT}">${esc(str)}</text>`;
+
+function boxText(n, t, w, h) {
+  const lines = [];
+  if (n.tag) lines.push([n.tag, 12.5, 700]);
+  if (n.name) lines.push([n.name, 11.5, 400]);
+  if (n.size) lines.push([n.size, 10.5, 400]);
+  const rot = ((n.rot || 0) % 180) !== 0;
+  const pos = n.tp || (BOXKIDS.has(n.id) ? 't' : 'c');
+  const lh = 15, y0 = pos === 't' && n.h ? -n.h / 2 + 16 : pos === 'b' && n.h ? n.h / 2 - 16 - (lines.length - 1) * lh : -((lines.length - 1) * lh) / 2;
+  return lines.map((l, i) => rot
+    ? t(((lines.length - 1) * lh) / 2 - i * lh, 0, l[0], { s: l[1], w: l[2] }) // rotated: stack along local x so text stays readable
+    : t(0, y0 + i * lh, l[0], { s: l[1], w: l[2] })).join('');
+}
+function nozzles(n) {
+  const thick = n.nz === 'thick';
+  return cfgPorts(n).map(p => {
+    const [dx, dy] = DIRV[p.d];
+    const inner = innerConn(n, p.id);
+    const seg = (a, b, w) => `<line x1="${p.x + dx * a}" y1="${p.y + dy * a}" x2="${p.x + dx * b}" y2="${p.y + dy * b}" stroke="${INK}" stroke-width="${w}"/>`;
+    if (thick) return seg(inner ? -14 : 0, 14, 6);           // heavy nozzle; goes through the wall when piped inside
+    return inner ? seg(-10, 10, 1.6) : seg(0, -10, 1.6);
+  }).join('');
+}
+/* ---- nesting helpers: a big unit can hold several smaller units ---- */
+let BOXKIDS = new Set();
+function wbox(n) { let [w, h] = nodeWH(n); if ((n.rot || 0) % 180) [w, h] = [h, w]; return [n.x - w / 2, n.y - h / 2, n.x + w / 2, n.y + h / 2]; }
+function insideBox(pt, n) { const [x0, y0, x1, y1] = wbox(n); return pt.x > x0 + 1 && pt.x < x1 - 1 && pt.y > y0 + 1 && pt.y < y1 - 1; }
+function childrenOf(n) {
+  if (!LIB[n.type].cfg) return [];
+  return state.nodes.filter(m => m !== n && insideBox(m, n) && !(LIB[m.type].cfg && m.w * m.h >= n.w * n.h));
+}
+function computeKids() { BOXKIDS = new Set(state.nodes.filter(n => LIB[n.type].cfg && childrenOf(n).length).map(n => n.id)); }
+function innerConn(n, pid) {
+  if (!n.id || typeof state === 'undefined' || !byId(n.id)) return false;
+  return pipesAt(n.id, pid).some(p => { const o = p.a.n === n.id && p.a.p === pid ? p.b : p.a; const on = byId(o.n); const w = on && portWorld(on, o.p); return w && insideBox(w, n); });
+}
+function drawOrder() {
+  const boxes = state.nodes.filter(n => LIB[n.type].cfg).sort((a, b) => b.w * b.h - a.w * a.h);
+  return [boxes, state.nodes.filter(n => !LIB[n.type].cfg)];
+}
+
+const LIB = {};
+const CATS = [
+  { id: 'eq', name: 'เครื่องจักร / ถัง', en: 'Equipment' },
+  { id: 'valve', name: 'วาล์ว', en: 'Valves' },
+  { id: 'act', name: 'วาล์วขับเคลื่อน / นิรภัย', en: 'Actuated & safety' },
+  { id: 'fit', name: 'อุปกรณ์ท่อ', en: 'Piping items' },
+  { id: 'inst', name: 'เครื่องมือวัด ISA-5.1', en: 'Instruments' },
+  { id: 'ann', name: 'อื่น ๆ', en: 'Annotation' },
+];
+function def(type, o) { LIB[type] = Object.assign({ type, rot: true }, o); }
+
+/* ---------- Equipment ---------- */
+def('machine', { cat: 'eq', name: 'Machine (Custom box)', th: 'เครื่องจักร กำหนดจุดต่อเอง', prefix: 'M', cfg: true, box: true,
+  dflt: { w: 120, h: 80, ports: { t: 1, b: 1, l: 1, r: 1 }, name: 'Machine', fill: '#e3f0f7' },
+  draw: (n, t) => `<rect x="${-n.w / 2}" y="${-n.h / 2}" width="${n.w}" height="${n.h}" rx="3" ${SW} fill="${n.fill || '#fff'}"/>` + nozzles(n) + boxText(n, t, n.w, n.h) });
+def('enclosure', { cat: 'eq', name: 'Enclosure / Main unit', th: 'กล่องใหญ่ ใส่ unit ย่อยด้านใน', prefix: 'U', cfg: true, box: true,
+  dflt: { w: 320, h: 360, ports: { t: 1, b: 0, l: 0, r: 0 }, name: 'Main unit', fill: '#f1f1f1', nz: 'thick', tp: 't' },
+  draw: (n, t) => `<rect x="${-n.w / 2}" y="${-n.h / 2}" width="${n.w}" height="${n.h}" ${SW} fill="${n.fill || '#fff'}"/>` + nozzles(n) + boxText(n, t) });
+def('tank_v', { cat: 'eq', name: 'Vertical tank', th: 'ถังแนวตั้ง', prefix: 'TK', cfg: true, box: true,
+  dflt: { w: 80, h: 140, ports: { t: 1, b: 1, l: 1, r: 1 }, name: 'Tank', fill: '#fff' },
+  draw: (n, t) => `<rect x="${-n.w / 2}" y="${-n.h / 2}" width="${n.w}" height="${n.h}" rx="${n.w / 2}" ry="${Math.min(16, n.h * .14)}" ${SW} fill="${n.fill || '#fff'}"/>` + nozzles(n) + boxText(n, t) });
+def('tank_h', { cat: 'eq', name: 'Horizontal tank', th: 'ถังแนวนอน', prefix: 'TK', cfg: true, box: true,
+  dflt: { w: 160, h: 70, ports: { t: 2, b: 1, l: 1, r: 1 }, name: 'Tank', fill: '#fff' },
+  draw: (n, t) => `<rect x="${-n.w / 2}" y="${-n.h / 2}" width="${n.w}" height="${n.h}" rx="${Math.min(18, n.w * .12)}" ry="${n.h / 2}" ${SW} fill="${n.fill || '#fff'}"/>` + nozzles(n) + boxText(n, t) });
+def('tank_open', { cat: 'eq', name: 'Open tank / Bath', th: 'ถังเปิด / บ่อ', prefix: 'TK', cfg: true, box: true,
+  dflt: { w: 120, h: 80, ports: { t: 2, b: 1, l: 0, r: 1 }, name: 'Open tank', fill: '#fff' },
+  draw: (n, t) => { const w = n.w / 2, h = n.h / 2;
+    return `<path d="M${-w} ${-h} L${-w} ${h} L${w} ${h} L${w} ${-h}" ${SW} fill="${n.fill || '#fff'}"/>` +
+      ln(-w + 8, -h + 14, w - 8, -h + 14, `stroke="${INK}" stroke-width="1" stroke-dasharray="5 4"`) +
+      `<path d="M${w - 22} ${-h + 6} l8 0 l-4 7 z" ${K}/>` + nozzles(n) + boxText(n, t); } });
+def('tank_agit', { cat: 'eq', name: 'Tank with agitator', th: 'ถังกวน / ผสม', prefix: 'TK', cfg: true, box: true,
+  dflt: { w: 100, h: 150, ports: { t: 2, b: 1, l: 1, r: 1 }, name: 'Mixing tank', fill: '#fff' },
+  draw: (n, t) => { const w = n.w / 2, h = n.h / 2;
+    return `<rect x="${-w}" y="${-h}" width="${n.w}" height="${n.h}" rx="${w}" ry="${Math.min(16, n.h * .14)}" ${SW} fill="${n.fill || '#fff'}"/>` +
+      `<circle cx="0" cy="${-h - 14}" r="10" ${W}/>` + t(0, -h - 14, 'M', { s: 10, w: 700 }) +
+      ln(0, -h - 4, 0, h - 26) + `<path d="M-16 ${h - 32} L16 ${h - 20} M-16 ${h - 20} L16 ${h - 32}" ${N}/>` + nozzles(n) +
+      `<g transform="translate(0 ${-h * .25})">${boxText(n, t)}</g>`; } });
+def('column', { cat: 'eq', name: 'Column / Scrubber', th: 'สครับเบอร์ / คอลัมน์', prefix: 'SC', cfg: true, box: true,
+  dflt: { w: 70, h: 200, ports: { t: 1, b: 1, l: 2, r: 1 }, name: 'Scrubber', fill: '#fff' },
+  draw: (n, t) => { const w = n.w / 2, h = n.h / 2, y1 = -h * .45, y2 = h * .1;
+    return `<rect x="${-w}" y="${-h}" width="${n.w}" height="${n.h}" rx="${w}" ry="${Math.min(16, n.h * .1)}" ${SW} fill="${n.fill || '#fff'}"/>` +
+      ln(-w, y1, w, y1) + ln(-w, y2, w, y2) + `<path d="M${-w} ${y1} L${w} ${y2} M${w} ${y1} L${-w} ${y2}" stroke="${INK}" stroke-width="1" fill="none"/>` +
+      nozzles(n) + `<g transform="translate(0 ${h * .45})">${boxText(n, t)}</g>`; } });
+def('chiller', { cat: 'eq', name: 'Chiller / Thermo-chiller', th: 'ชิลเลอร์', prefix: 'CH', cfg: true, box: true,
+  dflt: { w: 120, h: 80, ports: { t: 0, b: 0, l: 0, r: 2 }, name: 'Chiller', fill: '#e3f0f7' },
+  draw: (n, t) => { const w = n.w / 2, h = n.h / 2;
+    return `<rect x="${-w}" y="${-h}" width="${n.w}" height="${n.h}" rx="3" ${SW} fill="${n.fill || '#fff'}"/>` +
+      `<path d="M${-w + 8} ${h - 10} l6 -8 l6 8 l6 -8 l6 8 l6 -8 l6 8" stroke="${INK}" stroke-width="1" fill="none"/>` +
+      `<g stroke="${INK}" stroke-width="1"><line x1="${w - 16}" y1="${h - 20}" x2="${w - 16}" y2="${h - 6}"/><line x1="${w - 23}" y1="${h - 13}" x2="${w - 9}" y2="${h - 13}"/><line x1="${w - 21}" y1="${h - 18}" x2="${w - 11}" y2="${h - 8}"/><line x1="${w - 11}" y1="${h - 18}" x2="${w - 21}" y2="${h - 8}"/></g>` +
+      nozzles(n) + boxText(n, t); } });
+def('pump', { cat: 'eq', name: 'Centrifugal pump', th: 'ปั๊มหอยโข่ง', prefix: 'P', w: 40, h: 50, oy: 2,
+  ports: [{ id: 'in', x: -20, y: 0, d: 'l' }, { id: 'out', x: 20, y: -20, d: 'r' }],
+  draw: () => `<path d="M-13 14 L-19 25 L19 25 L13 14" ${N}/><circle r="20" ${W}/>` + ln(0, -20, 20, -20) + `<path d="M-7 -9 L9 0 L-7 9 Z" ${N}/>` });
+def('vpump', { cat: 'eq', name: 'Vacuum pump', th: 'ปั๊มสุญญากาศ', prefix: 'VP', w: 40, h: 50, oy: 2,
+  ports: [{ id: 'in', x: -20, y: 0, d: 'l' }, { id: 'out', x: 20, y: 0, d: 'r' }],
+  draw: (n, t) => `<path d="M-13 14 L-19 25 L19 25 L13 14" ${N}/><circle r="20" ${W}/><path d="M-17 -10 L15 -5 M-17 10 L15 5" ${N}/>` + t(-2, 0, 'V', { s: 9, w: 700 }) });
+def('comp', { cat: 'eq', name: 'Compressor / Blower', th: 'คอมเพรสเซอร์ / โบลเวอร์', prefix: 'C', w: 40, h: 40,
+  ports: [{ id: 'in', x: -20, y: 0, d: 'l' }, { id: 'out', x: 20, y: 0, d: 'r' }],
+  draw: () => `<circle r="20" ${W}/><path d="M-17 -10 L15 -5 M-17 10 L15 5" ${N}/>` });
+def('hx', { cat: 'eq', name: 'Heat exchanger', th: 'เครื่องแลกเปลี่ยนความร้อน', prefix: 'E', w: 40, h: 40,
+  ports: [{ id: 'ti', x: -20, y: 0, d: 'l' }, { id: 'to', x: 20, y: 0, d: 'r' }, { id: 'si', x: 0, y: -20, d: 'u' }, { id: 'so', x: 0, y: 20, d: 'd' }],
+  draw: () => `<circle r="20" ${W}/><path d="M-20 0 L-12 0 L-7 -9 L0 9 L7 -9 L12 0 L20 0" ${N}/>` });
+def('heater', { cat: 'eq', name: 'Electric heater', th: 'ฮีตเตอร์ไฟฟ้า', prefix: 'H', w: 60, h: 30,
+  ports: [{ id: 'a', x: -30, y: 0, d: 'l' }, { id: 'b', x: 30, y: 0, d: 'r' }],
+  draw: () => `<rect x="-30" y="-15" width="60" height="30" ${W}/><path d="M-22 6 l5 -12 l5 12 l5 -12 l5 12 l5 -12 l5 12 l5 -12 l5 12" ${N}/>` });
+
+/* ---------- Manual valves ---------- */
+const VAL = { cat: 'valve', w: 40, h: 20, ports: P2, inline: ['a', 'b'], prefix: 'HV' };
+def('gate', { ...VAL, name: 'Gate valve', th: 'เกตวาล์ว', draw: bow });
+def('globe', { ...VAL, name: 'Globe valve', th: 'โกลบวาล์ว', draw: () => bow() + `<circle r="4.5" ${K}/>` });
+def('ball', { ...VAL, name: 'Ball valve', th: 'บอลวาล์ว', draw: () => bow() + `<circle r="6" ${W}/>` });
+def('butterfly', { ...VAL, name: 'Butterfly valve', th: 'บัตเตอร์ฟลายวาล์ว', draw: () => ln(-20, 0, -12, 0) + ln(12, 0, 20, 0) + ln(-12, -11, -12, 11) + ln(12, -11, 12, 11) + ln(-8, 8, 8, -8) + `<circle r="2.6" ${K}/>` });
+def('check', { ...VAL, name: 'Check valve', th: 'เช็ควาล์ว (กันไหลกลับ)', draw: () => ln(-20, 0, 20, 0) + `<path d="M-11 -10 L7 0 L-11 10 Z" ${K}/>` + ln(9, -11, 9, 11) });
+def('needle', { ...VAL, name: 'Needle valve', th: 'นีดเดิลวาล์ว', h: 30, draw: () => bow() + ln(0, 0, 0, -10) + `<path d="M-6 -17 L6 -17 L0 -8 Z" ${K}/>` });
+def('diaph', { ...VAL, name: 'Diaphragm valve', th: 'ไดอะแฟรมวาล์ว', h: 30, draw: () => bow() + `<path d="M-13 -5 Q0 -22 13 -5" ${N}/>` });
+def('plug', { ...VAL, name: 'Plug valve', th: 'ปลั๊กวาล์ว', draw: () => bow() + `<rect x="-3.5" y="-6" width="7" height="12" ${K}/>` });
+def('v3', { cat: 'valve', name: '3-way valve', th: 'วาล์ว 3 ทาง', prefix: 'HV', w: 40, h: 40, oy: 5,
+  ports: [{ id: 'a', x: -20, y: 0, d: 'l' }, { id: 'b', x: 20, y: 0, d: 'r' }, { id: 'c', x: 0, y: 20, d: 'd' }],
+  draw: () => `<path d="M-20 -10 L0 0 L-20 10 Z M20 -10 L0 0 L20 10 Z M-10 20 L0 0 L10 20 Z" ${W}/>` });
+
+/* ---------- Actuated & safety ---------- */
+const ACT = { cat: 'act', w: 40, ports: [...P2], inline: ['a', 'b'] };
+def('cv', { ...ACT, name: 'Control valve (pneumatic)', th: 'วาล์วควบคุม (ลม)', prefix: 'CV', h: 60, oy: -10,
+  ports: [...P2, { id: 's', x: 0, y: -30, d: 'u', lt: 'pneu' }],
+  draw: () => bow() + ln(0, 0, 0, -16) + `<path d="M-13 -16 A13 13 0 0 1 13 -16 Z" ${W}/>` + ln(0, -29, 0, -30) });
+def('sol', { ...ACT, name: 'Solenoid valve', th: 'โซลินอยด์วาล์ว', prefix: 'SV', h: 60, oy: -10,
+  ports: [...P2, { id: 's', x: 0, y: -30, d: 'u', lt: 'elec' }],
+  draw: (n, t) => bow() + ln(0, 0, 0, -14) + `<rect x="-8" y="-30" width="16" height="16" ${W}/>` + t(0, -22, 'S', { s: 10, w: 700 }) });
+def('mov', { ...ACT, name: 'Motor operated valve', th: 'วาล์วมอเตอร์', prefix: 'MOV', h: 60, oy: -10,
+  ports: [...P2, { id: 's', x: 0, y: -30, d: 'u', lt: 'elec' }],
+  draw: (n, t) => bow() + ln(0, 0, 0, -14) + `<circle cy="-22" r="8" ${W}/>` + t(0, -22, 'M', { s: 10, w: 700 }) });
+def('reg', { ...ACT, name: 'Pressure regulator', th: 'วาล์วปรับลดความดัน', prefix: 'PCV', h: 50, oy: -6,
+  draw: () => bow() + ln(0, 0, 0, -14) + `<path d="M-12 -14 A12 11 0 0 1 12 -14 Z" ${W}/><path d="M12 -19 L26 -19 L26 -5" ${N}/><path d="M23 -9 L26 -3 L29 -9" ${N}/>` });
+def('psv', { cat: 'act', name: 'Safety / Relief valve', th: 'วาล์วระบายความดัน', prefix: 'PSV', w: 40, h: 60, oy: -5,
+  ports: [{ id: 'in', x: 0, y: 20, d: 'd' }, { id: 'out', x: 20, y: 0, d: 'r' }],
+  draw: () => `<path d="M-10 20 L0 0 L10 20 Z M20 -10 L0 0 L20 10 Z" ${W}/>` + ln(0, 0, 0, -6) + `<path d="M0 -6 L-7 -10 L7 -15 L-7 -20 L7 -25 L0 -28" ${N}/>` });
+def('rupture', { cat: 'act', name: 'Rupture disc', th: 'แผ่นกันแตก (Rupture disc)', prefix: 'PSE', w: 40, h: 20, ports: P2, inline: ['a', 'b'],
+  draw: () => ln(-20, 0, -4, 0) + ln(4, 0, 20, 0) + ln(-4, -11, -4, 11) + `<path d="M2 -11 Q10 0 2 11" ${N}/>` });
+
+/* ---------- Piping items ---------- */
+const FIT = { cat: 'fit', w: 40, h: 20, ports: P2, inline: ['a', 'b'] };
+def('reducer', { ...FIT, name: 'Reducer', th: 'ข้อลด', draw: () => ln(-20, 0, -11, 0) + ln(11, 0, 20, 0) + `<path d="M-11 -10 L11 -5 L11 5 L-11 10 Z" ${W}/>` });
+def('strainer', { ...FIT, name: 'Y-strainer', th: 'วายสเตรนเนอร์', prefix: 'STR', h: 30, oy: 5,
+  draw: () => ln(-20, 0, -12, 0) + ln(12, 0, 20, 0) + `<path d="M-2 4 L8 4 L15 17 L7 21 Z" ${W}/><rect x="-12" y="-6" width="24" height="12" ${W}/>` + ln(3, 7, 10, 18, `stroke="${INK}" stroke-width="1" stroke-dasharray="2 2"`) });
+def('filter', { ...FIT, name: 'Filter', th: 'ตัวกรอง (ISO)', prefix: 'F', h: 30,
+  draw: () => `<path d="M-20 0 L0 -15 L20 0 L0 15 Z" ${W}/>` + ln(0, -15, 0, 15, `stroke="${INK}" stroke-width="1.2" stroke-dasharray="3 2.5"`) });
+def('flange', { ...FIT, name: 'Flange joint', th: 'หน้าแปลน', draw: () => ln(-20, 0, -3, 0) + ln(3, 0, 20, 0) + ln(-3, -10, -3, 10) + ln(3, -10, 3, 10) });
+def('union', { ...FIT, name: 'Union', th: 'ข้อต่อยูเนียน', draw: () => ln(-20, 0, 20, 0) + ln(-4, -8, -4, 8) + ln(4, -8, 4, 8) + ln(0, -10, 0, 10) });
+// fitting arms take the thickness/colour of the pipe connected to them, so the run looks continuous
+function armPipe(n, pid) { return n.id && typeof state !== 'undefined' ? state.pipes.find(p => (p.a.n === n.id && p.a.p === pid) || (p.b.n === n.id && p.b.p === pid)) : null; }
+function arm(n, pid, x, y) {
+  const p = armPipe(n, pid), lt = p ? (LINES[p.lt] || LINES.main) : null;
+  return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="${p ? pipeColor(p) : INK}" stroke-width="${lt ? lt.w : 1.6}" ${lt && lt.dash ? `stroke-dasharray="${lt.dash}"` : ''}/>`;
+}
+function armCol(n) { const p = ['a', 'b', 'c', 'd'].map(k => armPipe(n, k)).find(Boolean); return p ? pipeColor(p) : INK; }
+def('tee', { cat: 'fit', name: 'Tee (3-way)', th: 'ท่อสามทาง', w: 40, h: 30, oy: 5, inline: ['a', 'b'], lp: 'tr',
+  ports: [{ id: 'a', x: -20, y: 0, d: 'l' }, { id: 'b', x: 20, y: 0, d: 'r' }, { id: 'c', x: 0, y: 20, d: 'd' }],
+  draw: n => arm(n, 'a', -20, 0) + arm(n, 'b', 20, 0) + arm(n, 'c', 0, 20) + `<circle r="3.4" fill="${armCol(n)}"/>` });
+def('cross', { cat: 'fit', name: 'Cross (4-way)', th: 'ท่อสี่ทาง', w: 40, h: 40, inline: ['a', 'b'], lp: 'tr',
+  ports: [{ id: 'a', x: -20, y: 0, d: 'l' }, { id: 'b', x: 20, y: 0, d: 'r' }, { id: 'c', x: 0, y: 20, d: 'd' }, { id: 'd', x: 0, y: -20, d: 'u' }],
+  draw: n => arm(n, 'a', -20, 0) + arm(n, 'b', 20, 0) + arm(n, 'c', 0, 20) + arm(n, 'd', 0, -20) + `<circle r="3.4" fill="${armCol(n)}"/>` });
+def('hose', { ...FIT, name: 'Flexible hose', th: 'สายอ่อน / ข้อต่ออ่อน', draw: () => `<path d="M-20 0 Q-15 -8 -10 0 T0 0 T10 0 T20 0" ${N}/>` });
+def('sight', { ...FIT, name: 'Sight glass', th: 'ช่องมองการไหล', prefix: 'SG', draw: () => ln(-20, 0, 20, 0) + `<circle r="9" ${W}/><circle r="4.5" ${N}/>` });
+def('trap', { ...FIT, name: 'Steam trap', th: 'กับดักไอน้ำ', prefix: 'ST', draw: (n, t) => ln(-20, 0, 20, 0) + `<circle r="9" ${W}/>` + t(0, 0, 'T', { s: 10, w: 700 }) });
+def('fe', { ...FIT, name: 'Flow meter (inline)', th: 'มิเตอร์วัดอัตราไหล', prefix: 'FE', h: 20, draw: (n, t) => ln(-20, 0, -11, 0) + ln(11, 0, 20, 0) + `<rect x="-11" y="-8" width="22" height="16" ${W}/>` + t(0, 0, 'FM', { s: 8.5, w: 700 }) });
+def('rota', { cat: 'fit', name: 'Rotameter', th: 'โรตามิเตอร์ (ไหลขึ้น)', prefix: 'FI', w: 20, h: 40, inline: ['a', 'b'],
+  ports: [{ id: 'a', x: 0, y: 20, d: 'd' }, { id: 'b', x: 0, y: -20, d: 'u' }],
+  draw: () => ln(0, 20, 0, 15) + ln(0, -20, 0, -15) + `<path d="M-7 -15 L7 -15 L3.5 15 L-3.5 15 Z" ${W}/><path d="M-3.5 2 L3.5 2 L0 7 Z" ${K}/>` });
+def('cap', { cat: 'fit', name: 'End cap', th: 'ฝาปิดปลายท่อ', w: 30, h: 20, ports: [{ id: 'a', x: -20, y: 0, d: 'l' }],
+  draw: () => ln(-20, 0, -4, 0) + `<path d="M-4 -8 A8 8 0 0 1 -4 8 Z" ${W}/>` });
+def('blind', { cat: 'fit', name: 'Blind flange', th: 'หน้าแปลนปิด', w: 30, h: 20, ports: [{ id: 'a', x: -20, y: 0, d: 'l' }],
+  draw: () => ln(-20, 0, -4, 0) + ln(-4, -10, -4, 10) + `<rect x="0" y="-10" width="4" height="20" ${K}/>` });
+def('drain', { cat: 'fit', name: 'Drain / Funnel', th: 'จุดระบายทิ้ง', w: 24, h: 40, ports: [{ id: 'a', x: 0, y: -20, d: 'u' }],
+  draw: () => ln(0, -20, 0, -6) + `<path d="M-10 -6 L10 -6 L2 4 L2 12 L-2 12 L-2 4 Z" ${W}/>` });
+def('vent', { cat: 'fit', name: 'Vent (goose neck)', th: 'ช่องระบายอากาศ', w: 30, h: 40, ports: [{ id: 'a', x: 0, y: 20, d: 'd' }],
+  draw: () => `<path d="M0 20 L0 -6 A8 8 0 0 0 -16 -6 L-16 2" ${N}/>` });
+
+/* ---------- Instruments ISA-5.1 ---------- */
+const IP = [{ id: 'b', x: 0, y: 20, d: 'd', lt: 'imp' }, { id: 't', x: 0, y: -20, d: 'u', lt: 'elec' }, { id: 'l', x: -20, y: 0, d: 'l', lt: 'elec' }, { id: 'r', x: 20, y: 0, d: 'r', lt: 'elec' }];
+function instText(n, t) {
+  const L = n.tag || '';
+  return t(0, -5.5, L, { s: L.length > 3 ? 8.5 : 10.5, w: 700 }) + t(0, 8, n.loop || '', { s: 9.5 });
+}
+const INST = { cat: 'inst', w: 40, h: 40, ports: IP, rot: false, inner: true, isInst: true };
+def('i_field', { ...INST, name: 'Field mounted', th: 'ติดตั้งหน้างาน', dflt: { tag: 'PI' },
+  draw: (n, t) => `<circle r="20" ${W}/>` + instText(n, t) });
+def('i_panel', { ...INST, name: 'Main panel / control room', th: 'แผงควบคุมหลัก', dflt: { tag: 'PIC' },
+  draw: (n, t) => `<circle r="20" ${W}/>` + ln(-20, 0, 20, 0) + instText(n, t) });
+def('i_local', { ...INST, name: 'Local panel', th: 'แผงควบคุมเฉพาะที่', dflt: { tag: 'PI' },
+  draw: (n, t) => `<circle r="20" ${W}/>` + ln(-20, -1.6, 20, -1.6) + ln(-20, 1.6, 20, 1.6) + instText(n, t) });
+def('i_dcs', { ...INST, name: 'DCS / HMI display', th: 'DCS / จอ HMI', dflt: { tag: 'TIC' },
+  draw: (n, t) => `<rect x="-20" y="-20" width="40" height="40" ${W}/><circle r="19" ${N}/>` + ln(-20, 0, 20, 0) + instText(n, t) });
+def('i_plc', { ...INST, name: 'PLC function', th: 'ฟังก์ชันใน PLC', dflt: { tag: 'LIC' },
+  draw: (n, t) => `<rect x="-20" y="-20" width="40" height="40" ${W}/><path d="M0 -20 L20 0 L0 20 L-20 0 Z" ${N}/>` + ln(-20, 0, 20, 0) + instText(n, t) });
+
+/* Pictorial pressure gauge (ISO 14617 / ISO 10628 style) – dial stays upright when rotated */
+function gaugeDial(n) {
+  const ticks = [];
+  for (let i = 0; i <= 8; i++) { const a = (225 - i * 33.75) * Math.PI / 180, c = Math.cos(a), s = -Math.sin(a);
+    ticks.push(`<line x1="${c * 10.5}" y1="${s * 10.5}" x2="${c * 13}" y2="${s * 13}" stroke="${INK}" stroke-width="${i % 4 ? .8 : 1.3}"/>`); }
+  const k = n.gk || 'P', na = (k === 'V' ? 160 : k === 'C' ? 75 : 40) * Math.PI / 180;
+  const nx = Math.cos(na) * 10, ny = -Math.sin(na) * 10;
+  const mark = k === 'V' ? 'VAC' : k === 'C' ? '±' : '';
+  return `<g transform="scale(${n.fx || 1} 1) rotate(${-(n.rot || 0)})"><circle r="14" ${W}/>${ticks.join('')}` +
+    `<line x1="0" y1="0" x2="${nx}" y2="${ny}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/><circle r="1.8" fill="${INK}"/>` +
+    (mark ? `<text y="7.5" text-anchor="middle" dominant-baseline="central" font-size="${mark.length > 1 ? 5.5 : 8}" font-weight="700" font-family="${FONT}" fill="${INK}">${mark}</text>` : '') + `</g>`;
+}
+def('gauge', { cat: 'inst', name: 'Pressure gauge', th: 'เกจวัดความดัน', prefix: 'PG', w: 30, h: 40, oy: 3, mount: 'a', lp: 'r',
+  ports: [{ id: 'a', x: 0, y: 20, d: 'd', lt: 'imp' }], dflt: { gk: 'P', size: '0–10 bar' },
+  draw: n => ln(0, 14, 0, 20) + gaugeDial(n) });
+
+/* ---------- Annotation ---------- */
+def('offpage', { cat: 'ann', name: 'Off-page connector', th: 'ต่อไป/มาจากแบบอื่น', w: 80, h: 26, inner: true,
+  ports: [{ id: 'a', x: -40, y: 0, d: 'l' }], dflt: { name: 'To DWG-02' },
+  draw: (n, t) => `<path d="M-40 -13 L26 -13 L40 0 L26 13 L-40 13 Z" ${W}/>` + ((n.rot || 0) % 180
+    // vertical arrow: run the text along the arrow, always readable bottom-to-top
+    ? `<text transform="translate(-6 0) scale(${n.fx || 1} 1) rotate(${(n.rot === 90) === ((n.fx || 1) > 0) ? 180 : 0})" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="600" font-family="${FONT}" fill="${INK}">${esc(n.name || '')}</text>`
+    : t(-6, 0, n.name || '', { s: 10.5, w: 600 })) });
+def('note', { cat: 'ann', name: 'Text / Note', th: 'ข้อความ', w: 120, h: 24, inner: true, ports: [], dflt: { name: 'NOTE' },
+  draw: (n, t) => t(0, 0, n.name || ' ', { s: n.fs || 14, w: n.bold ? 700 : 400 }) });
+def('junction', { cat: null, name: 'Junction', w: 10, h: 10, ports: [{ id: 'c', x: 0, y: 0, d: 'auto' }], inner: true, rot: false,
+  draw: () => '' });
+
+/* ============================================================
+   State
+   ============================================================ */
+function blankDoc() {
+  return { v: 1, id: uid(), meta: { project: '', chemical: '', title: 'PIPING DIAGRAM', dwg: '', rev: '0', drawn: '', checked: '', date: new Date().toISOString().slice(0, 10), legend: true, color: true }, nodes: [], pipes: [] };
+}
+let state = blankDoc();
+let sel = null;            // {k:'node'|'pipe', id}
+let view = { x: 0, y: 0, k: 1 };
+let mode = null;           // {type:'place', sym}
+let drag = null;
+let hover = null;          // world point for place preview
+let hoverNode = null;
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+let pipeTpl = { lt: 'main', size: '', svc: '', mat: '' };
+let lastSaved = null;
+const hist = { u: [], r: [] };
+let snapStr = '';
+
+const byId = id => state.nodes.find(n => n.id === id);
+const pipeById = id => state.pipes.find(p => p.id === id);
+
+/* ---------- geometry ---------- */
+function rotV(x, y, rot) {
+  switch (((rot || 0) % 360 + 360) % 360) { case 90: return [-y, x]; case 180: return [-x, -y]; case 270: return [y, -x]; default: return [x, y]; }
+}
+const vecDir = ([x, y]) => x > .5 ? 'r' : x < -.5 ? 'l' : y > 0 ? 'd' : 'u';
+function nodeWH(n) {
+  const d = LIB[n.type];
+  if (d.cfg) return [n.w, n.h];
+  if (n.type === 'note') return [Math.max(30, String(n.name || '').length * (n.fs || 14) * .62 + 10), (n.fs || 14) + 10];
+  return [d.w, d.h];
+}
+function cfgPorts(n) {
+  const out = [], w = n.w / 2, h = n.h / 2, P = n.ports || {};
+  const place = (cnt, len) => { const q = len / (cnt + 1) >= 20 ? 10 : 5; return Array.from({ length: cnt }, (_, i) => Math.round((-len / 2 + len * (i + 1) / (cnt + 1)) / q) * q); };
+  place(P.t || 0, n.w).forEach((x, i) => out.push({ id: 't' + (i + 1), x, y: -h, d: 'u' }));
+  place(P.b || 0, n.w).forEach((x, i) => out.push({ id: 'b' + (i + 1), x, y: h, d: 'd' }));
+  place(P.l || 0, n.h).forEach((y, i) => out.push({ id: 'l' + (i + 1), x: -w, y, d: 'l' }));
+  place(P.r || 0, n.h).forEach((y, i) => out.push({ id: 'r' + (i + 1), x: w, y, d: 'r' }));
+  // pull top ports off the dished head center line for shaped tanks so nozzles sit on the outline
+  return out;
+}
+function portsOf(n) { const d = LIB[n.type]; return d.cfg ? cfgPorts(n) : d.ports; }
+function portWorld(n, pid) {
+  const p = portsOf(n).find(q => q.id === pid); if (!p) return null;
+  const fx = n.fx || 1;
+  const [X, Y] = rotV(p.x * fx, p.y, n.rot);
+  let d = p.d;
+  if (d !== 'auto') { const v = DIRV[d]; d = vecDir(rotV(v[0] * fx, v[1], n.rot)); }
+  return { x: n.x + X, y: n.y + Y, d, lt: p.lt, j: n.type === 'junction' };
+}
+function autoDir(from, to) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'r' : 'l';
+  return dy >= 0 ? 'd' : 'u';
+}
+function routePts(A, B, mid) {
+  let da = A.d, db = B.d;
+  const SA = da === 'auto' || A.j ? 0 : STUB, SB = db === 'auto' || B.j ? 0 : STUB;
+  if (da === 'auto') da = autoDir(A, db === 'auto' ? B : { x: B.x + DIRV[db][0] * SB, y: B.y + DIRV[db][1] * SB });
+  if (db === 'auto') db = autoDir(B, { x: A.x + DIRV[da][0] * SA, y: A.y + DIRV[da][1] * SA });
+  const a1 = { x: A.x + DIRV[da][0] * SA, y: A.y + DIRV[da][1] * SA };
+  const b1 = { x: B.x + DIRV[db][0] * SB, y: B.y + DIRV[db][1] * SB };
+  const ha = da === 'l' || da === 'r', hb = db === 'l' || db === 'r';
+  let mids = [], axis = null;
+  const has = v => v !== null && v !== undefined && v !== '';
+  if (ha && hb) {
+    const facing = da !== db && ((da === 'r' && b1.x >= a1.x) || (da === 'l' && b1.x <= a1.x));
+    if (da === db || facing) {
+      const mx = has(mid) ? mid : (da === db ? (da === 'r' ? Math.max(a1.x, b1.x) : Math.min(a1.x, b1.x)) : snap((a1.x + b1.x) / 2));
+      mids = [{ x: mx, y: a1.y }, { x: mx, y: b1.y }]; axis = 'x';
+    } else {
+      const my = has(mid) ? mid : snap((a1.y + b1.y) / 2);
+      mids = [{ x: a1.x, y: my }, { x: b1.x, y: my }]; axis = 'y';
+    }
+  } else if (!ha && !hb) {
+    const facing = da !== db && ((da === 'd' && b1.y >= a1.y) || (da === 'u' && b1.y <= a1.y));
+    if (da === db || facing) {
+      const my = has(mid) ? mid : (da === db ? (da === 'd' ? Math.max(a1.y, b1.y) : Math.min(a1.y, b1.y)) : snap((a1.y + b1.y) / 2));
+      mids = [{ x: a1.x, y: my }, { x: b1.x, y: my }]; axis = 'y';
+    } else {
+      const mx = has(mid) ? mid : snap((a1.x + b1.x) / 2);
+      mids = [{ x: mx, y: a1.y }, { x: mx, y: b1.y }]; axis = 'x';
+    }
+  } else {
+    const same = (p, q, d) => (q.x - p.x) * DIRV[d][0] + (q.y - p.y) * DIRV[d][1] >= 0;
+    const c1 = ha ? { x: b1.x, y: a1.y } : { x: a1.x, y: b1.y };
+    if (same(a1, c1, da) && same(c1, b1, OPP[db])) mids = [c1];
+    else mids = [ha ? { x: a1.x, y: b1.y } : { x: b1.x, y: a1.y }];
+  }
+  let pts = [A, a1, ...mids, b1, B].map(p => ({ x: p.x, y: p.y }));
+  pts = pts.filter((p, i) => i === 0 || Math.abs(p.x - pts[i - 1].x) > .01 || Math.abs(p.y - pts[i - 1].y) > .01);
+  const out = [];
+  for (const p of pts) {
+    if (out.length >= 2) {
+      const a = out[out.length - 2], b = out[out.length - 1];
+      if ((Math.abs(a.x - b.x) < .01 && Math.abs(b.x - p.x) < .01) || (Math.abs(a.y - b.y) < .01 && Math.abs(b.y - p.y) < .01)) out.pop();
+    }
+    out.push(p);
+  }
+  let handle = null;
+  if (axis && mids.length === 2) handle = { x: (mids[0].x + mids[1].x) / 2, y: (mids[0].y + mids[1].y) / 2, axis };
+  return { pts: out, handle };
+}
+function inwardFix(n, P, other) { if (LIB[n.type].cfg && P.d !== 'auto' && insideBox(other, n)) P.d = OPP[P.d]; }
+function route(p) {
+  const nA = byId(p.a.n), nB = byId(p.b.n); if (!nA || !nB) return null;
+  const A = portWorld(nA, p.a.p), B = portWorld(nB, p.b.p); if (!A || !B) return null;
+  // a junction made by splitting a straight run remembers the run direction, so the run stays straight
+  if (A.j && p.ad) A.d = p.ad;
+  if (B.j && p.bd) B.d = p.bd;
+  inwardFix(nA, A, B); inwardFix(nB, B, A);
+  return routePts(A, B, p.mid);
+}
+function pipesAt(nid, pid) { return state.pipes.filter(p => (p.a.n === nid && (pid == null || p.a.p === pid)) || (p.b.n === nid && (pid == null || p.b.p === pid))); }
+// equipment boxes allow 2 pipes per nozzle (one outside + one through the wall)
+function portBusy(nid, pid) { const n = byId(nid); if (!n || n.type === 'junction') return false; const c = pipesAt(nid, pid).length; return LIB[n.type].cfg ? c >= 2 : c >= 1; }
+
+/* ============================================================
+   Rendering
+   ============================================================ */
+const svg = $('#svg'), world = $('#world');
+function pipeColor(p) { return state.meta.color && p.svc && SVC[p.svc] ? SVC[p.svc].color : INK; }
+function pipeLabel(p) { return [p.size ? p.size.replace(/\s*\(.*\)/, '') : '', p.svc, p.no, p.mat].filter(Boolean).join('-'); }
+function marksSVG(pts, kind, col) {
+  let s = '', acc = 0, next = 22;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.y - a.y); if (!L) continue;
+    const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, px = -uy, py = ux;
+    while (next <= acc + L - 6) {
+      const t = next - acc, x = a.x + ux * t, y = a.y + uy * t;
+      const st = `stroke="${col}" stroke-width="1" fill="none"`;
+      if (kind === 'slash2') for (const o of [-2.5, 2.5]) { const cx = x + ux * o, cy = y + uy * o; s += `<line x1="${cx - ux * 3 - px * 5}" y1="${cy - uy * 3 - py * 5}" x2="${cx + ux * 3 + px * 5}" y2="${cy + uy * 3 + py * 5}" ${st}/>`; }
+      if (kind === 'x') { s += `<line x1="${x - ux * 4 - px * 4}" y1="${y - uy * 4 - py * 4}" x2="${x + ux * 4 + px * 4}" y2="${y + uy * 4 + py * 4}" ${st}/><line x1="${x - ux * 4 + px * 4}" y1="${y - uy * 4 + py * 4}" x2="${x + ux * 4 - px * 4}" y2="${y + uy * 4 - py * 4}" ${st}/>`; }
+      if (kind === 'o') s += `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="${col}" stroke-width="1"/>`;
+      if (kind === 'L') s += `<path d="M${x - px * 6} ${y - py * 6} L${x} ${y} L${x + ux * 5} ${y + uy * 5}" ${st}/>`;
+      next += 30;
+    }
+    acc += L;
+  }
+  return s;
+}
+function pipeSVG(p, ex) {
+  const r = route(p); if (!r) return '';
+  const lt = LINES[p.lt] || LINES.main, col = pipeColor(p);
+  const d = 'M' + r.pts.map(q => `${q.x} ${q.y}`).join(' L');
+  let s = `<path d="${d}" stroke="${col}" stroke-width="${lt.w}" fill="none" stroke-linejoin="miter" ${lt.dash ? `stroke-dasharray="${lt.dash}"` : ''}/>`;
+  if (lt.marks) s += marksSVG(r.pts, lt.marks, col);
+  // longest segment for arrow/label
+  let best = 0, bi = 1;
+  for (let i = 1; i < r.pts.length; i++) { const L = Math.hypot(r.pts[i].x - r.pts[i - 1].x, r.pts[i].y - r.pts[i - 1].y); if (L > best) { best = L; bi = i; } }
+  const a = r.pts[bi - 1], b = r.pts[bi], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const ux = best ? (b.x - a.x) / best : 1, uy = best ? (b.y - a.y) / best : 0;
+  const vert = Math.abs(uy) > .5;
+  const label = p.showLabel !== false ? pipeLabel(p) : '';
+  const lblW = label.length * 6.2;
+  const arrowOK = lt.flow && p.arrow !== false && best > 34;
+  if (arrowOK) {
+    // put arrow away from the label when there is room
+    const off = label && best > lblW + 60 ? Math.min(best / 2 - 16, lblW / 2 + 22) : 0;
+    const ax = mx + ux * off, ay = my + uy * off, px = -uy, py = ux;
+    s += `<path d="M${ax + ux * 6} ${ay + uy * 6} L${ax - ux * 6 + px * 5} ${ay - uy * 6 + py * 5} L${ax - ux * 6 - px * 5} ${ay - uy * 6 - py * 5} Z" fill="${col}"/>`;
+  }
+  if (label) {
+    const fits = best >= lblW + 16;
+    const rv = vert && fits;
+    const lx = vert ? (fits ? mx - 7 : mx + 8) : mx, ly = vert ? my : my - 7;
+    s += `<text x="${lx}" y="${ly}" ${rv ? `transform="rotate(-90 ${lx} ${ly})"` : ''} dominant-baseline="${vert && !fits ? 'middle' : 'auto'}" text-anchor="${vert && !fits ? 'start' : 'middle'}" font-size="10" font-family="${FONT}" fill="${col}" font-weight="500">${esc(label)}</text>`;
+  }
+  if (!ex) s = `<path d="${d}" stroke="transparent" stroke-width="14" fill="none" class="pipehit" data-pipe="${p.id}"/>` + s;
+  return `<g>${s}</g>`;
+}
+function nodeLabelSVG(n) {
+  const d = LIB[n.type]; if (d.box || d.inner) return '';
+  const lines = [];
+  if (n.tag) lines.push([n.tag, 11, 700]);
+  if (n.name) lines.push([n.name, 10.5, 400]);
+  if (n.size) lines.push([n.size, 10, 400]);
+  if (!lines.length) return '';
+  let [w, h] = nodeWH(n); if ((n.rot || 0) % 180) [w, h] = [h, w];
+  const lp = n.lp || d.lp || (((n.rot || 0) % 180) ? 'r' : 'b'), lh = 13;
+  let x = n.x, y, a = 'middle';
+  if (lp === 'b') y = n.y + h / 2 + 11;
+  else if (lp === 't') y = n.y - h / 2 - 6 - (lines.length - 1) * lh;
+  else if (lp === 'tr') { x = n.x + 6; y = n.y - 10 - (lines.length - 1) * lh; a = 'start'; }
+  else { y = n.y - (lines.length - 1) * lh / 2 + 3; x = lp === 'r' ? n.x + w / 2 + 6 : n.x - w / 2 - 6; a = lp === 'r' ? 'start' : 'end'; }
+  return lines.map((l, i) => `<text x="${x}" y="${y + i * lh}" text-anchor="${a}" font-size="${l[1]}" font-weight="${l[2]}" font-family="${FONT}" fill="${INK}" dominant-baseline="middle">${esc(l[0])}</text>`).join('');
+}
+function nodeSVG(n, ex) {
+  const d = LIB[n.type];
+  if (n.type === 'junction') {
+    const cnt = pipesAt(n.id).length;
+    let s = cnt >= 3 ? `<circle cx="${n.x}" cy="${n.y}" r="3.2" fill="${INK}"/>` : '';
+    if (!ex) s += `<rect class="hit" data-node="${n.id}" x="${n.x - 7}" y="${n.y - 7}" width="14" height="14" fill="transparent"/>`;
+    return s;
+  }
+  const t = mkT(n);
+  let s = `<g transform="translate(${n.x} ${n.y}) rotate(${n.rot || 0}) scale(${n.fx || 1} 1)">` + d.draw(n, t);
+  if (!ex) { const [w, h] = nodeWH(n); s += `<rect class="hit" data-node="${n.id}" x="${-w / 2 - 3}" y="${-h / 2 - 3 + (d.oy || 0)}" width="${w + 6}" height="${h + 6}" fill="transparent"/>`; }
+  return s + '</g>' + nodeLabelSVG(n);
+}
+function headerBox(x, y, w, h, cap, val, key, ex) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#d7f0d9" stroke="#1c4a3a" stroke-width="1.4" ${ex ? '' : `data-meta="${key}" style="cursor:text"`}/>` +
+    `<text x="${x + 8}" y="${y + 11}" font-size="9" font-family="${FONT}" fill="#1c4a3a" font-weight="600" letter-spacing=".6" pointer-events="none">${cap}</text>` +
+    `<text x="${x + 8}" y="${y + h - 11}" font-size="17" font-family="${FONT}" fill="${val ? INK : '#8aa39a'}" font-weight="600" pointer-events="none">${esc(val || (ex ? '' : 'คลิกเพื่อใส่ข้อมูล…'))}</text>`;
+}
+function cell(x, y, w, h, cap, val, sz = 12, bold = 400) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="${INK}" stroke-width="1"/>` +
+    `<text x="${x + 6}" y="${y + 10}" font-size="7.5" fill="#555" font-family="${FONT}" letter-spacing=".5">${cap}</text>` +
+    `<text x="${x + 6}" y="${y + h - 8}" font-size="${sz}" font-weight="${bold}" fill="${INK}" font-family="${FONT}">${esc(val)}</text>`;
+}
+function legendSVG() {
+  const used = [];
+  for (const k of Object.keys(LIB)) if (k !== 'junction' && k !== 'note' && state.nodes.some(n => n.type === k)) used.push({ kind: 'sym', k });
+  const lts = [...new Set(state.pipes.map(p => p.lt || 'main'))];
+  for (const k of Object.keys(LINES)) if (lts.includes(k)) used.push({ kind: 'line', k });
+  if (state.meta.color) { const sv = [...new Set(state.pipes.map(p => p.svc).filter(Boolean))]; for (const c of sv) used.push({ kind: 'svc', k: c }); }
+  if (!used.length) return '';
+  const rowH = 26, perCol = 8, colW = 300, cols = Math.ceil(used.length / perCol);
+  const rows = Math.min(perCol, used.length);
+  const W0 = cols * colW + 10, H0 = rows * rowH + 30;
+  const x0 = 40, y0 = SHEET.h - 40 - H0;
+  let s = `<rect x="${x0}" y="${y0}" width="${W0}" height="${H0}" fill="#fff" stroke="${INK}" stroke-width="1"/>` +
+    `<text x="${x0 + 10}" y="${y0 + 16}" font-size="10.5" font-weight="700" font-family="${FONT}" letter-spacing=".6">LEGEND · สัญลักษณ์</text>`;
+  used.forEach((u, i) => {
+    const c = Math.floor(i / perCol), r = i % perCol;
+    const x = x0 + 10 + c * colW, y = y0 + 34 + r * rowH;
+    let sym = '', label = '';
+    if (u.kind === 'sym') {
+      const d = LIB[u.k], fake = Object.assign({ id: 'lg', type: u.k, x: 0, y: 0, rot: 0, fx: 1 }, d.dflt || {}, d.cfg ? { w: 44, h: 22, ports: { t: 0, b: 0, l: 0, r: 0 }, tag: '', name: '', size: '' } : {}, d.isInst ? { tag: '', loop: '' } : {}, u.k === 'offpage' ? { name: '' } : {});
+      const [w, h] = d.cfg ? [44, 22] : [d.w, d.h + 6];
+      const sc = Math.min(40 / w, 20 / h, 1);
+      sym = `<g transform="translate(${x + 20} ${y}) scale(${sc})">${d.draw(fake, mkT(fake))}</g>`;
+      label = `${d.name} · ${d.th}`;
+    } else if (u.kind === 'line') {
+      const lt = LINES[u.k]; const pts = [{ x: x, y }, { x: x + 40, y }];
+      sym = `<path d="M${x} ${y} L${x + 40} ${y}" stroke="${INK}" stroke-width="${lt.w}" ${lt.dash ? `stroke-dasharray="${lt.dash}"` : ''}/>` + (lt.marks ? marksSVG(pts, lt.marks, INK) : '');
+      label = lt.name;
+    } else {
+      const sv = SVC[u.k];
+      sym = `<rect x="${x}" y="${y - 4}" width="40" height="8" rx="2" fill="${sv.color}"/>`;
+      label = `${sv.c} — ${sv.n}`;
+    }
+    s += sym + `<text x="${x + 50}" y="${y}" font-size="10" font-family="${FONT}" dominant-baseline="middle" fill="${INK}">${esc(label)}</text>`;
+  });
+  return s;
+}
+function sheetSVG(ex) {
+  const m = state.meta, Wd = SHEET.w, Ht = SHEET.h;
+  let s = `<rect x="0" y="0" width="${Wd}" height="${Ht}" fill="#fff" ${ex ? '' : 'filter="url(#sh)"'}/>`;
+  if (!ex) s += `<rect x="20" y="20" width="${Wd - 40}" height="${Ht - 40}" fill="url(#grid)"/>`;
+  s += `<rect x="20" y="20" width="${Wd - 40}" height="${Ht - 40}" fill="none" stroke="${INK}" stroke-width="2"/>`;
+  s += headerBox(40, 40, 560, 50, 'PROJECT NAME · ชื่อโปรเจกต์', m.project, 'project', ex);
+  s += headerBox(Wd - 40 - 480, 40, 480, 50, 'CHEMICAL INSIDE · สารเคมีในระบบ', m.chemical, 'chemical', ex);
+  // title block
+  const x0 = Wd - 20 - 600, y0 = Ht - 20 - 108;
+  s += cell(x0, y0, 600, 40, 'DRAWING TITLE', m.title || '', 15, 700);
+  s += cell(x0, y0 + 40, 220, 34, 'DRAWING NO.', m.dwg || '') + cell(x0 + 220, y0 + 40, 70, 34, 'REV.', m.rev || '') +
+       cell(x0 + 290, y0 + 40, 90, 34, 'SCALE', 'NTS') + cell(x0 + 380, y0 + 40, 220, 34, 'SYMBOL STANDARD', 'ISA-5.1 / ISO 10628', 11);
+  s += cell(x0, y0 + 74, 200, 34, 'DRAWN BY', m.drawn || '') + cell(x0 + 200, y0 + 74, 200, 34, 'CHECKED BY', m.checked || '') + cell(x0 + 400, y0 + 74, 200, 34, 'DATE', m.date || '');
+  if (m.legend !== false) s += legendSVG();
+  return s;
+}
+function overlaySVG() {
+  const k = view.k; let s = '';
+  // selection
+  if (sel && sel.k === 'node') {
+    const n = byId(sel.id);
+    if (n) { let [w, h] = nodeWH(n); const oy = LIB[n.type].oy || 0; let [ox, oyy] = rotV(0, oy, n.rot); if ((n.rot || 0) % 180) [w, h] = [h, w];
+      s += `<rect x="${n.x + ox - w / 2 - 6}" y="${n.y + oyy - h / 2 - 6}" width="${w + 12}" height="${h + 12}" fill="none" stroke="#1f6a8c" stroke-width="${1.5 / k}" stroke-dasharray="${5 / k} ${3 / k}" rx="4" pointer-events="none"/>`; }
+  }
+  if (sel && sel.k === 'node' && byId(sel.id) && LIB[byId(sel.id).type].cfg && !(drag && drag.type === 'pipe')) {
+    const [x0, y0, x1, y1] = wbox(byId(sel.id)), hs = 10 / k;
+    for (const hx of [-1, 0, 1]) for (const hy of [-1, 0, 1]) {
+      if (!hx && !hy) continue;
+      const x = hx < 0 ? x0 : hx > 0 ? x1 : (x0 + x1) / 2, y = hy < 0 ? y0 : hy > 0 ? y1 : (y0 + y1) / 2;
+      const cur = hx && hy ? (hx === hy ? 'nwse-resize' : 'nesw-resize') : hx ? 'ew-resize' : 'ns-resize';
+      s += `<rect x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${2 / k}" fill="#fff" stroke="#1f6a8c" stroke-width="${1.6 / k}" style="cursor:${cur}" data-resize="${hx}|${hy}"/>`;
+      s += `<rect x="${x - hs}" y="${y - hs}" width="${hs * 2}" height="${hs * 2}" fill="transparent" style="cursor:${cur}" data-resize="${hx}|${hy}"/>`;
+    }
+  }
+  if (sel && sel.k === 'pipe') {
+    const p = pipeById(sel.id), r = p && route(p);
+    if (r) {
+      s += `<path d="M${r.pts.map(q => q.x + ' ' + q.y).join(' L')}" stroke="#2b8fc0" stroke-opacity=".35" stroke-width="9" fill="none" pointer-events="none" stroke-linejoin="round"/>`;
+      if (r.handle) s += `<g class="handle" data-handle="${p.id}"><circle cx="${r.handle.x}" cy="${r.handle.y}" r="${12 / k}" fill="transparent" data-handle="${p.id}"/><rect x="${r.handle.x - 6 / k}" y="${r.handle.y - 6 / k}" width="${12 / k}" height="${12 / k}" rx="${2 / k}" fill="#fff" stroke="#1f6a8c" stroke-width="${1.6 / k}" data-handle="${p.id}"/></g>`;
+    }
+  }
+  // ports
+  const drawing = drag && drag.type === 'pipe';
+  for (const n of state.nodes) {
+    for (const pt of portsOf(n)) {
+      const w = portWorld(n, pt.id);
+      const isJ = n.type === 'junction';
+      const pc = pipesAt(n.id, pt.id).length;
+      if (!isJ && (portBusy(n.id, pt.id) || (pc && !drawing && !(sel && sel.id === n.id) && hoverNode !== n.id))) continue;
+      if (isJ && !drawing && pipesAt(n.id).length >= 2 && !(sel && sel.id === n.id)) continue;
+      if (!isJ && !drawing && !TOUCH && !(sel && sel.id === n.id) && hoverNode !== n.id) continue;
+      const tgt = drawing && drag.target && drag.target.n === n.id && drag.target.p === pt.id;
+      const r = Math.min(5 / k, 6);
+      s += `<circle cx="${w.x}" cy="${w.y}" r="${Math.min(13 / k, 16)}" fill="transparent" class="port" data-port="${n.id}|${pt.id}"/>`;
+      s += `<circle cx="${w.x}" cy="${w.y}" r="${tgt ? r * 1.7 : r}" fill="${tgt ? '#e8a33d' : '#fff'}" stroke="${tgt ? '#b36b00' : '#1f6a8c'}" stroke-width="${1.4 / k}" pointer-events="none"/>`;
+    }
+  }
+  // pipe being drawn
+  if (drawing) {
+    const n = byId(drag.from.n), A = portWorld(n, drag.from.p);
+    let B;
+    if (drag.target) B = portWorld(byId(drag.target.n), drag.target.p);
+    else B = { x: snap(drag.cur.x), y: snap(drag.cur.y), d: 'auto' };
+    inwardFix(n, A, B); if (drag.target) inwardFix(byId(drag.target.n), B, A);
+    const r = routePts(A, B, null);
+    s += `<path d="M${r.pts.map(q => q.x + ' ' + q.y).join(' L')}" stroke="#e8a33d" stroke-width="2.4" fill="none" stroke-dasharray="6 4" pointer-events="none"/>`;
+    if (drag.tee) s += `<circle cx="${drag.tee.x}" cy="${drag.tee.y}" r="${6 / k}" fill="#e8a33d" pointer-events="none"/>`;
+  }
+  // placement preview
+  if (mode && mode.type === 'place' && hover) {
+    const d = LIB[mode.sym];
+    const fake = Object.assign({ type: mode.sym, x: snap(hover.x), y: snap(hover.y), rot: 0, fx: 1, tag: '', name: '' }, JSON.parse(JSON.stringify(d.dflt || {})));
+    s += `<g opacity=".45" pointer-events="none">${nodeSVG(fake, true)}</g>`;
+  }
+  return s;
+}
+function render() {
+  world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+  computeKids();
+  const [boxes, others] = drawOrder();
+  world.innerHTML = sheetSVG(false) +
+    '<g>' + boxes.map(n => nodeSVG(n, false)).join('') + '</g>' +
+    '<g>' + state.pipes.map(p => pipeSVG(p, false)).join('') + '</g>' +
+    '<g>' + others.map(n => nodeSVG(n, false)).join('') + '</g>' +
+    '<g>' + overlaySVG() + '</g>';
+  $('#zoomPct').textContent = Math.round(view.k * 100) + '%';
+  $('#btnUndo').disabled = !hist.u.length; $('#btnRedo').disabled = !hist.r.length;
+  $('#btnDel').disabled = !sel; $('#btnRot').disabled = !(sel && sel.k === 'node' && LIB[byId(sel.id)?.type]?.rot);
+}
+function exportSVG() {
+  computeKids(); const [boxes, others] = drawOrder();
+  const body = sheetSVG(true) + boxes.map(n => nodeSVG(n, true)).join('') + state.pipes.map(p => pipeSVG(p, true)).join('') + others.map(n => nodeSVG(n, true)).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.w} ${SHEET.h}" width="${SHEET.w}" height="${SHEET.h}">${body}</svg>`;
+}
+
+/* ============================================================
+   History / persistence
+   ============================================================ */
+function commit() {
+  const s = JSON.stringify(state);
+  if (s === snapStr) return;
+  hist.u.push(snapStr); if (hist.u.length > 120) hist.u.shift();
+  hist.r = []; snapStr = s; saveLocal(); markDirty();
+}
+function undo() { if (!hist.u.length) return; hist.r.push(snapStr); snapStr = hist.u.pop(); state = JSON.parse(snapStr); sel = null; saveLocal(); render(); renderProps(); markDirty(); }
+function redo() { if (!hist.r.length) return; hist.u.push(snapStr); snapStr = hist.r.pop(); state = JSON.parse(snapStr); sel = null; saveLocal(); render(); renderProps(); markDirty(); }
+function saveLocal() { try { localStorage.setItem('pid-builder-draft', snapStr); } catch (e) {} }
+function loadDoc(d) {
+  state = d; state.meta = Object.assign(blankDoc().meta, d.meta || {}); state.nodes ||= []; state.pipes ||= [];
+  sel = null; hist.u = []; hist.r = []; snapStr = JSON.stringify(state); saveLocal(); fitView(); render(); renderProps(); markDirty();
+}
+
+/* ============================================================
+   Editing operations
+   ============================================================ */
+function nextTag(prefix) {
+  let max = 100; const re = new RegExp('^' + prefix + '-(\\d+)$');
+  for (const n of state.nodes) { const m = re.exec(n.tag || ''); if (m) max = Math.max(max, +m[1]); }
+  return prefix + '-' + (max + 1);
+}
+function nextLoop() { let max = 100; for (const n of state.nodes) if (LIB[n.type].isInst && /^\d+$/.test(n.loop || '')) max = Math.max(max, +n.loop); return String(max + 1); }
+function makeNode(type, x, y) {
+  const d = LIB[type];
+  const n = Object.assign({ id: uid(), type, x: snap(x), y: snap(y), rot: 0, fx: 1, tag: '', name: '', size: '', note: '' }, JSON.parse(JSON.stringify(d.dflt || {})));
+  if (d.prefix) n.tag = nextTag(d.prefix);
+  if (d.isInst) n.loop = nextLoop();
+  if (!d.box && !d.inner && !d.prefix) n.tag = '';
+  return n;
+}
+function placeNode(type, w) {
+  const n = makeNode(type, w.x, w.y);
+  state.nodes.push(n);
+  tryInline(n);
+  sel = { k: 'node', id: n.id };
+  commit(); render(); renderProps();
+}
+function newPipe(a, b, base) {
+  const pa = portWorld(byId(a.n), a.p), pb = portWorld(byId(b.n), b.p);
+  const sig = [pa.lt, pb.lt].find(v => v && v !== 'imp') || [pa.lt, pb.lt].find(Boolean);
+  const p = Object.assign({ id: uid(), a, b, lt: pipeTpl.lt, size: pipeTpl.size, svc: pipeTpl.svc, mat: pipeTpl.mat, no: '', fluid: '', pres: '', temp: '', flow: '', note: '', arrow: true, showLabel: true, mid: null }, base || {});
+  p.id = uid(); p.a = a; p.b = b; p.mid = null;
+  if (sig && !base) { p.lt = sig; p.size = ''; p.svc = ''; p.mat = ''; }
+  state.pipes.push(p); return p;
+}
+function distToSeg(pt, a, b) {
+  const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2; if (!L2) return [Math.hypot(pt.x - a.x, pt.y - a.y), a];
+  let t = ((pt.x - a.x) * (b.x - a.x) + (pt.y - a.y) * (b.y - a.y)) / L2; t = clamp(t, 0, 1);
+  const q = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+  return [Math.hypot(pt.x - q.x, pt.y - q.y), q, t];
+}
+function pipeHit(pt, tol, exclude) {
+  let best = null;
+  for (const p of state.pipes) {
+    if (exclude && exclude(p)) continue;
+    const r = route(p); if (!r) continue;
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1], b = r.pts[i];
+      const [dd, q] = distToSeg(pt, a, b);
+      if (dd <= tol && (!best || dd < best.d)) best = { d: dd, p, a, b, q, i, r };
+    }
+  }
+  return best;
+}
+function tryMount(n) {
+  const d = LIB[n.type]; if (!d.mount || pipesAt(n.id).length) return false;
+  const h = pipeHit(n, 16); if (!h) return false;
+  const horiz = Math.abs(h.a.y - h.b.y) < .01;
+  const { J } = splitAt(h);
+  if (horiz) { n.rot = 0; n.x = J.x; n.y = J.y - 50; } else { n.rot = 90; n.x = J.x + 50; n.y = J.y; }
+  newPipe({ n: J.id, p: 'c' }, { n: n.id, p: d.mount }, { lt: 'imp', size: '', svc: '', mat: '', no: '', fluid: '', showLabel: false, arrow: false });
+  toast('ติดตั้ง ' + d.name + ' บนท่อแล้ว');
+  return true;
+}
+function tryInline(n) {
+  const d = LIB[n.type]; if (d.mount) return tryMount(n); if (!d.inline) return false;
+  if (pipesAt(n.id).length) return false;
+  const h = pipeHit(n, 14);
+  if (!h) return false;
+  const { p, a, b } = h, horiz = Math.abs(a.y - b.y) < .01;
+  const L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 50) return false;
+  const flow = horiz ? [Math.sign(b.x - a.x), 0] : [0, Math.sign(b.y - a.y)];
+  const P = portsOf(n), pa = P.find(q => q.id === d.inline[0]), pb = P.find(q => q.id === d.inline[1]);
+  const lv = [Math.sign(pb.x - pa.x), Math.sign(pb.y - pa.y)];
+  for (const rot of [0, 90, 180, 270]) { const v = rotV(lv[0], lv[1], rot); if (v[0] === flow[0] && v[1] === flow[1]) { n.rot = rot; break; } }
+  n.fx = 1;
+  // project onto segment, keep inside segment ends
+  if (horiz) { n.y = a.y; n.x = clamp(snap(n.x), Math.min(a.x, b.x) + 25, Math.max(a.x, b.x) - 25); }
+  else { n.x = a.x; n.y = clamp(snap(n.y), Math.min(a.y, b.y) + 25, Math.max(a.y, b.y) - 25); }
+  const p2 = JSON.parse(JSON.stringify(p)); p2.id = uid();
+  p.b = { n: n.id, p: d.inline[0] }; p2.a = { n: n.id, p: d.inline[1] }; p.mid = null; p2.mid = null;
+  state.pipes.push(p2);
+  toast('ใส่ ' + d.name + ' ลงในท่อแล้ว');
+  return true;
+}
+function splitAt(h) {
+  const { p, a, b, q } = h, horiz = Math.abs(a.y - b.y) < .01;
+  const pt = horiz ? { x: snap(q.x), y: a.y } : { x: a.x, y: snap(q.y) };
+  const J = { id: uid(), type: 'junction', x: pt.x, y: pt.y, rot: 0, fx: 1 };
+  state.nodes.push(J);
+  const p2 = JSON.parse(JSON.stringify(p)); p2.id = uid();
+  const tdir = vecDir([Math.sign(b.x - a.x), Math.sign(b.y - a.y)]);
+  p.b = { n: J.id, p: 'c' }; p2.a = { n: J.id, p: 'c' }; p.mid = null; p2.mid = null;
+  p.bd = OPP[tdir]; p2.ad = tdir;
+  state.pipes.push(p2);
+  return { J, parent: p };
+}
+function cleanupJunctions() {
+  for (const n of [...state.nodes]) {
+    if (n.type !== 'junction') continue;
+    const ps = pipesAt(n.id);
+    if (ps.length === 0) state.nodes = state.nodes.filter(x => x !== n);
+    else if (ps.length === 2) {
+      // merge straight-through junction back into one pipe
+      const [p1, p2] = ps;
+      const e1 = p1.a.n === n.id ? 'a' : 'b', e2 = p2.a.n === n.id ? 'a' : 'b';
+      if (e1 === 'b' && e2 === 'a') { p1.b = p2.b; p1.bd = p2.bd; p1.mid = null; state.pipes = state.pipes.filter(x => x !== p2); state.nodes = state.nodes.filter(x => x !== n); }
+      else if (e1 === 'a' && e2 === 'b') { p2.b = p1.b; p2.bd = p1.bd; p2.mid = null; state.pipes = state.pipes.filter(x => x !== p1); state.nodes = state.nodes.filter(x => x !== n); }
+    }
+  }
+}
+function deleteSel() {
+  if (!sel) return;
+  if (sel.k === 'pipe') { state.pipes = state.pipes.filter(p => p.id !== sel.id); }
+  else {
+    const n = byId(sel.id); if (!n) return;
+    const d = LIB[n.type];
+    // heal pipe when removing an inline item
+    if (d.inline) {
+      const pa = pipesAt(n.id, d.inline[0]), pb = pipesAt(n.id, d.inline[1]);
+      if (pa.length === 1 && pb.length === 1 && pa[0] !== pb[0]) {
+        const P1 = pa[0], P2 = pb[0];
+        const other2 = P2.a.n === n.id ? P2.b : P2.a, hint2 = P2.a.n === n.id ? P2.bd : P2.ad;
+        if (P1.b.n === n.id) { P1.b = other2; P1.bd = hint2; } else { P1.a = other2; P1.ad = hint2; }
+        P1.mid = null; state.pipes = state.pipes.filter(p => p !== P2);
+      }
+    }
+    state.pipes = state.pipes.filter(p => p.a.n !== n.id && p.b.n !== n.id);
+    state.nodes = state.nodes.filter(x => x.id !== n.id);
+  }
+  cleanupJunctions();
+  sel = null; commit(); render(); renderProps();
+}
+function rotateSel(dir = 1) {
+  if (!sel || sel.k !== 'node') return; const n = byId(sel.id); if (!LIB[n.type].rot) return;
+  n.rot = ((n.rot || 0) + 90 * dir + 360) % 360; resetMids(n.id); commit(); render(); renderProps();
+}
+function flipSel() { if (!sel || sel.k !== 'node') return; const n = byId(sel.id); n.fx = (n.fx || 1) * -1; resetMids(n.id); commit(); render(); }
+function resetMids(nid) { for (const p of pipesAt(nid)) p.mid = null; }
+function duplicateSel() {
+  if (!sel || sel.k !== 'node') return; const n = byId(sel.id); if (n.type === 'junction') return;
+  const c = JSON.parse(JSON.stringify(n)); c.id = uid(); c.x += 40; c.y += 40;
+  const d = LIB[n.type]; if (d.prefix) c.tag = nextTag(d.prefix); if (d.isInst) c.loop = nextLoop();
+  state.nodes.push(c); sel = { k: 'node', id: c.id }; commit(); render(); renderProps();
+}
+
+/* ============================================================
+   View
+   ============================================================ */
+function toWorld(cx, cy) { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - view.x) / view.k, y: (cy - r.top - view.y) / view.k }; }
+function zoomAt(cx, cy, f) {
+  const r = svg.getBoundingClientRect(), k2 = clamp(view.k * f, .15, 5);
+  const wx = (cx - r.left - view.x) / view.k, wy = (cy - r.top - view.y) / view.k;
+  view.k = k2; view.x = cx - r.left - wx * k2; view.y = cy - r.top - wy * k2; render();
+}
+function fitView(content) {
+  const r = svg.getBoundingClientRect(); if (!r.width) return;
+  if ((content || r.width < 700) && state.nodes.length) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const n of state.nodes) { const [w, h] = nodeWH(n); x0 = Math.min(x0, n.x - w / 2 - 40); y0 = Math.min(y0, n.y - h / 2 - 50); x1 = Math.max(x1, n.x + w / 2 + 40); y1 = Math.max(y1, n.y + h / 2 + 50); }
+    const k = clamp(Math.min(r.width / (x1 - x0), r.height / (y1 - y0)), .2, 1.6);
+    view.k = k; view.x = r.width / 2 - (x0 + x1) / 2 * k; view.y = r.height / 2 - (y0 + y1) / 2 * k; return;
+  }
+  const k = Math.min((r.width - 30) / SHEET.w, (r.height - 30) / SHEET.h);
+  view.k = k; view.x = (r.width - SHEET.w * k) / 2; view.y = (r.height - SHEET.h * k) / 2;
+}
+
+/* ============================================================
+   Pointer interaction on canvas
+   ============================================================ */
+const pointers = new Map();
+let pinch = null;
+function elAt(e) { return document.elementFromPoint(e.clientX, e.clientY); }
+function portFromEl(el) { const v = el && el.dataset && el.dataset.port; if (!v) return null; const [n, p] = v.split('|'); return { n, p }; }
+function nearestPort(w, excl) {
+  let best = null; const tol = Math.max(14, 20 / view.k);
+  for (const n of state.nodes) for (const pt of portsOf(n)) {
+    if (excl && excl.n === n.id && excl.p === pt.id) continue;
+    if (portBusy(n.id, pt.id)) continue;
+    const q = portWorld(n, pt.id), d = Math.hypot(q.x - w.x, q.y - w.y);
+    if (d < tol && (!best || d < best.d)) best = { d, n: n.id, p: pt.id };
+  }
+  return best;
+}
+svg.addEventListener('pointerdown', e => {
+  if (e.button === 2) return;
+  e.preventDefault();
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  closeMenus();
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+  if (pointers.size === 2) {
+    const [p1, p2] = [...pointers.values()];
+    pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), k: view.k, cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2, vx: view.x, vy: view.y };
+    if (drag && drag.type === 'move' && drag.moved) { state = JSON.parse(snapStr); }
+    drag = null; render(); return;
+  }
+  const w = toWorld(e.clientX, e.clientY), t = e.target;
+  if (mode && mode.type === 'place') { placeNode(mode.sym, w); if (!e.shiftKey) setMode(null); return; }
+  const port = portFromEl(t);
+  if (port) {
+    if (portBusy(port.n, port.p)) { toast('จุดต่อนี้มีท่อแล้ว'); return; }
+    drag = { type: 'pipe', from: port, cur: w, target: null, sx: e.clientX, sy: e.clientY };
+    render(); return;
+  }
+  if (t.dataset && t.dataset.resize && sel && sel.k === 'node') {
+    const [hx, hy] = t.dataset.resize.split('|').map(Number);
+    drag = { type: 'resize', id: sel.id, hx, hy, box: wbox(byId(sel.id)), moved: false }; return;
+  }
+  if (t.dataset && t.dataset.handle) { drag = { type: 'mid', id: t.dataset.handle, moved: false }; return; }
+  if (t.dataset && t.dataset.node) {
+    const n = byId(t.dataset.node);
+    if (!sel || sel.id !== n.id) { sel = { k: 'node', id: n.id }; renderProps(); }
+    drag = { type: 'move', id: n.id, ox: w.x - n.x, oy: w.y - n.y, moved: false, sx: e.clientX, sy: e.clientY, x0: n.x, y0: n.y,
+      kids: childrenOf(n).map(m => ({ m, x: m.x, y: m.y })) };
+    render(); return;
+  }
+  if (t.dataset && t.dataset.pipe) { sel = { k: 'pipe', id: t.dataset.pipe }; drag = { type: 'none' }; render(); renderProps(); openProps(); return; }
+  if (t.dataset && t.dataset.meta) { sel = null; render(); renderProps(); openProps(); setTimeout(() => { const el = document.getElementById('m_' + t.dataset.meta); el && el.focus(); }, 50); return; }
+  drag = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+  svg.classList.add('panning');
+});
+svg.addEventListener('pointermove', e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size >= 2) {
+    const [p1, p2] = [...pointers.values()];
+    const d = Math.hypot(p1.x - p2.x, p1.y - p2.y), cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2;
+    const r = svg.getBoundingClientRect(), k2 = clamp(pinch.k * d / pinch.d, .15, 5);
+    const wx = (pinch.cx - r.left - pinch.vx) / pinch.k, wy = (pinch.cy - r.top - pinch.vy) / pinch.k;
+    view.k = k2; view.x = cx - r.left - wx * k2; view.y = cy - r.top - wy * k2; render(); return;
+  }
+  const w = toWorld(e.clientX, e.clientY);
+  if (mode && mode.type === 'place') { hover = w; render(); return; }
+  if (!drag) {
+    if (!TOUCH) { const el = elAt(e); const id = el && el.dataset ? (el.dataset.node || (el.dataset.port || '').split('|')[0] || null) : null;
+      if (id !== hoverNode) { hoverNode = id; render(); } }
+    return;
+  }
+  if (drag.type === 'pan') {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 3) drag.moved = true;
+    view.x = drag.vx + e.clientX - drag.sx; view.y = drag.vy + e.clientY - drag.sy; render();
+  } else if (drag.type === 'move') {
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) return;
+    drag.moved = true;
+    const n = byId(drag.id); const nx = snap(w.x - drag.ox), ny = snap(w.y - drag.oy);
+    if (nx !== n.x || ny !== n.y) {
+      n.x = nx; n.y = ny; resetMids(n.id);
+      for (const k of drag.kids) { k.m.x = k.x + nx - drag.x0; k.m.y = k.y + ny - drag.y0; resetMids(k.m.id); }
+      render();
+    }
+  } else if (drag.type === 'resize') {
+    const n = byId(drag.id); let [x0, y0, x1, y1] = drag.box;
+    const step = v => Math.max(40, Math.round(v / 20) * 20);
+    if (drag.hx > 0) x1 = x0 + step(w.x - x0); if (drag.hx < 0) x0 = x1 - step(x1 - w.x);
+    if (drag.hy > 0) y1 = y0 + step(w.y - y0); if (drag.hy < 0) y0 = y1 - step(y1 - w.y);
+    const W = x1 - x0, H = y1 - y0;
+    n.x = (x0 + x1) / 2; n.y = (y0 + y1) / 2;
+    if ((n.rot || 0) % 180) { n.w = H; n.h = W; } else { n.w = W; n.h = H; }
+    drag.moved = true; resetMids(n.id); render();
+  } else if (drag.type === 'pipe') {
+    drag.cur = w;
+    const t = portFromEl(elAt(e));
+    const np = t && !(t.n === drag.from.n && t.p === drag.from.p) && !portBusy(t.n, t.p) ? t : nearestPort(w, drag.from);
+    drag.target = np ? { n: np.n, p: np.p } : null;
+    drag.tee = null;
+    if (!drag.target) {
+      const h = pipeHit(w, Math.max(8, 10 / view.k), p => p.a.n === drag.from.n || p.b.n === drag.from.n);
+      if (h) { const horiz = Math.abs(h.a.y - h.b.y) < .01; drag.tee = horiz ? { x: snap(h.q.x), y: h.a.y, h } : { x: h.a.x, y: snap(h.q.y), h }; }
+    }
+    render();
+  } else if (drag.type === 'mid') {
+    const p = pipeById(drag.id), r = route(p); if (!r || !r.handle) return;
+    p.mid = r.handle.axis === 'x' ? snap(w.x) : snap(w.y); drag.moved = true; render();
+  }
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pinch) { if (pointers.size < 2) pinch = null; drag = null; return; }
+  svg.classList.remove('panning');
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.type === 'pan') { if (!d.moved && sel) { sel = null; renderProps(); } render(); }
+  else if (d.type === 'move') {
+    if (d.moved) { const n = byId(d.id); tryInline(n); commit(); }
+    else openProps();
+    render(); renderProps();
+  } else if (d.type === 'mid') { if (d.moved) commit(); render(); }
+  else if (d.type === 'resize') { if (d.moved) commit(); render(); renderProps(); }
+  else if (d.type === 'pipe') {
+    const w = d.cur;
+    if (d.target) { const p = newPipe(d.from, d.target); sel = { k: 'pipe', id: p.id }; commit(); }
+    else if (d.tee) {
+      const { J } = splitAt(d.tee.h);
+      const p = newPipe(d.from, { n: J.id, p: 'c' }); sel = { k: 'pipe', id: p.id }; commit();
+    } else if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 24) {
+      const J = { id: uid(), type: 'junction', x: snap(w.x), y: snap(w.y), rot: 0, fx: 1 };
+      state.nodes.push(J); const p = newPipe(d.from, { n: J.id, p: 'c' }); sel = { k: 'pipe', id: p.id }; commit();
+      toast('ปลายท่อเปิด — ลากต่อจากจุดปลายได้');
+    }
+    render(); renderProps();
+  }
+}
+svg.addEventListener('pointerup', endPointer);
+svg.addEventListener('pointercancel', e => {
+  pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
+  if (drag && drag.type === 'pipe') { drag = null; render(); return; }
+  endPointer(e);
+});
+svg.addEventListener('pointerleave', () => { if (mode && hover) { hover = null; render(); } });
+svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); }, { passive: false });
+svg.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ============================================================
+   Toolbox
+   ============================================================ */
+function previewSVG(type, w = 70, h = 46) {
+  const d = LIB[type];
+  const fake = Object.assign({ id: 'pv', type, x: 0, y: 0, rot: 0, fx: 1, tag: '', name: '', size: '' }, JSON.parse(JSON.stringify(d.dflt || {})));
+  let bw, bh;
+  if (d.cfg) { fake.tag = ''; fake.name = ''; [bw, bh] = [fake.w + 24, fake.h + 24]; }
+  else { [bw, bh] = [d.w + 16, d.h + 16]; }
+  if (d.isInst) { fake.tag = d.dflt.tag; fake.loop = '101'; }
+  const oy = d.oy || 0;
+  return `<svg viewBox="${-bw / 2} ${-bh / 2 + oy} ${bw} ${bh}" preserveAspectRatio="xMidYMid meet">${d.draw(fake, mkT(fake))}</svg>`;
+}
+function buildToolbox() {
+  const q = $('#search').value.trim().toLowerCase();
+  let html = `<div class="pipeTpl"><h3>เส้นท่อที่จะลากถัดไป</h3>
+    <label>ชนิดเส้น (ISA-5.1)</label><select id="tplLt">${Object.entries(LINES).map(([k, v]) => `<option value="${k}" ${pipeTpl.lt === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select>
+    <div class="row2"><div><label>ขนาด</label><input id="tplSize" list="dlSizes" value="${esc(pipeTpl.size)}" placeholder="DN25"></div>
+    <div><label>วัสดุ</label><input id="tplMat" list="dlMats" value="${esc(pipeTpl.mat)}" placeholder="SUS316L"></div></div>
+    <label>ของไหล / Service</label><select id="tplSvc">${SERVICES.map(s => `<option value="${s.c}" ${pipeTpl.svc === s.c ? 'selected' : ''}>${s.c ? s.c + ' — ' : ''}${s.n}</option>`).join('')}</select>
+  </div>`;
+  for (const c of CATS) {
+    const items = Object.values(LIB).filter(d => d.cat === c.id && (!q || (d.name + ' ' + d.th + ' gauge เกจ ' .repeat(d.type === 'gauge' ? 1 : 0) + d.type + ' ' + (d.prefix || '') + ' ' + (d.dflt?.tag || '')).toLowerCase().includes(q)));
+    if (!items.length) continue;
+    html += `<div class="cat" data-cat="${c.id}"><button type="button">${c.name} <span class="n">${c.en}</span></button><div class="items">` +
+      items.map(d => `<div class="item ${mode && mode.sym === d.type ? 'armed' : ''}" data-sym="${d.type}" title="${esc(d.name)} — ${esc(d.th)}">${previewSVG(d.type)}<div class="nm">${esc(d.name)}</div><div class="th">${esc(d.th)}</div></div>`).join('') + '</div></div>';
+  }
+  $('#toolList').innerHTML = html;
+  $('#tplLt').onchange = e => pipeTpl.lt = e.target.value;
+  $('#tplSvc').onchange = e => pipeTpl.svc = e.target.value;
+  $('#tplSize').oninput = e => pipeTpl.size = e.target.value;
+  $('#tplMat').oninput = e => pipeTpl.mat = e.target.value;
+  document.querySelectorAll('.cat > button').forEach(b => b.onclick = () => b.parentElement.classList.toggle('closed'));
+}
+$('#search').addEventListener('input', buildToolbox);
+let tdrag = null;
+$('#toolList').addEventListener('pointerdown', e => {
+  const it = e.target.closest('.item'); if (!it) return;
+  tdrag = { sym: it.dataset.sym, sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId };
+});
+window.addEventListener('pointermove', e => {
+  if (!tdrag || e.pointerId !== tdrag.id) return;
+  if (!tdrag.moved && Math.hypot(e.clientX - tdrag.sx, e.clientY - tdrag.sy) > 8) {
+    tdrag.moved = true; const g = $('#ghost'); g.innerHTML = previewSVG(tdrag.sym).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    const m = previewSVG(tdrag.sym).match(/viewBox="([^"]+)"/); g.setAttribute('viewBox', m[1]); g.style.display = 'block';
+  }
+  if (tdrag.moved) { const g = $('#ghost'); g.style.left = (e.clientX - 35) + 'px'; g.style.top = (e.clientY - 25) + 'px'; }
+});
+window.addEventListener('pointerup', e => {
+  if (!tdrag || e.pointerId !== tdrag.id) return;
+  const t = tdrag; tdrag = null; $('#ghost').style.display = 'none';
+  if (t.moved) {
+    const r = svg.getBoundingClientRect();
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom && elAt(e)?.closest('#svg')) {
+      placeNode(t.sym, toWorld(e.clientX, e.clientY)); setMode(null);
+    }
+  } else {
+    setMode(mode && mode.sym === t.sym ? null : { type: 'place', sym: t.sym });
+    if (mode && innerWidth <= 860) closeDrawers();
+  }
+});
+window.addEventListener('pointercancel', e => { if (tdrag && e.pointerId === tdrag.id) { tdrag = null; $('#ghost').style.display = 'none'; } });
+function setMode(m) {
+  mode = m; hover = null;
+  svg.classList.toggle('placing', !!m);
+  document.querySelectorAll('.item').forEach(el => el.classList.toggle('armed', !!m && el.dataset.sym === m.sym));
+  if (m) showHint(`แตะ/คลิกบนแบบเพื่อวาง “${LIB[m.sym].name}” · กด Esc เพื่อยกเลิก · Shift = วางต่อเนื่อง`, 0); else showHint('');
+  render();
+}
+
+/* ============================================================
+   Properties panel
+   ============================================================ */
+const fld = (id, label, val, o = {}) => `<div class="f"><label for="${id}">${label}</label>${o.area ? `<textarea id="${id}" placeholder="${esc(o.ph || '')}">${esc(val)}</textarea>` : `<input id="${id}" value="${esc(val)}" ${o.list ? `list="${o.list}"` : ''} placeholder="${esc(o.ph || '')}" ${o.type ? `type="${o.type}"` : ''}>`}</div>`;
+const sel_ = (id, label, val, opts) => `<div class="f"><label for="${id}">${label}</label><select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+function bind(id, obj, key, opt = {}) {
+  const el = document.getElementById(id); if (!el) return;
+  const get = () => el.type === 'checkbox' ? el.checked : (opt.num ? +el.value : el.value);
+  el.addEventListener('input', () => { obj[key] = get(); if (opt.after) opt.after(); render(); });
+  el.addEventListener('change', () => { obj[key] = get(); if (opt.after) opt.after(); commit(); render(); if (opt.rerender) renderProps(); });
+}
+function renderProps() {
+  const P = $('#props');
+  if (!sel) return renderSheetProps(P);
+  if (sel.k === 'pipe') return renderPipeProps(P, pipeById(sel.id));
+  const n = byId(sel.id); if (!n) { sel = null; return renderSheetProps(P); }
+  const d = LIB[n.type];
+  if (n.type === 'junction') {
+    P.innerHTML = `<h2>จุดแยก / ปลายท่อ</h2><p class="sub">Tee / open end · มีท่อต่อ ${pipesAt(n.id).length} เส้น</p><p class="help">ลากจากจุด ○ เพื่อแยกท่อต่อ หรือลากจุดนี้เพื่อย้ายตำแหน่ง</p><div class="btnrow"><button class="pb danger" id="pDel">ลบจุดนี้และท่อที่ต่อ</button></div>`;
+    $('#pDel').onclick = deleteSel; return;
+  }
+  let h = `<h2><span class="pv">${previewSVG(n.type)}</span>${esc(d.name)}</h2><p class="sub">${esc(d.th)}</p>`;
+  if (d.isInst) {
+    h += `<div class="grid2">${fld('nTag', 'ตัวอักษรฟังก์ชัน', n.tag, { list: 'dlInst', ph: 'PI' })}${fld('nLoop', 'Loop no.', n.loop || '', { ph: '101' })}</div>`;
+    h += `<div class="chips">${INST_CODES.slice(0, 24).map(c => `<span class="chip" data-code="${c}">${c}</span>`).join('')}</div>`;
+    h += fld('nName', 'คำอธิบาย (ไม่แสดงในสัญลักษณ์)', n.name, { ph: 'เช่น Pump discharge pressure' });
+    h += fld('nSize', 'ช่วงวัด / Spec', n.size, { ph: '0–10 bar' });
+    h += `<div class="sec">ISA-5.1 อ่านตัวอักษร</div><div class="ref">ตัวแรก (ตัวแปร): <b>P</b> ความดัน · <b>T</b> อุณหภูมิ · <b>F</b> อัตราไหล · <b>L</b> ระดับ · <b>A</b> วิเคราะห์ (pH, Cond.) · <b>S</b> ความเร็ว · <b>W</b> น้ำหนัก · <b>V</b> สั่นสะเทือน · <b>H</b> มือ · <b>Z</b> ตำแหน่ง<br>ตัวถัดไป (หน้าที่): <b>I</b> แสดงค่า · <b>T</b> ส่งสัญญาณ · <b>C</b> ควบคุม · <b>S</b> สวิตช์ · <b>A</b> เตือน · <b>E</b> ตัวตรวจจับ · <b>G</b> เกจ/ช่องมอง · <b>V</b> วาล์ว · <b>Q</b> ยอดรวม · <b>H/L</b> สูง/ต่ำ</div>`;
+  } else if (n.type === 'gauge') {
+    h += `<div class="grid2">${fld('nTag', 'Tag no.', n.tag, { ph: 'PG-101' })}${fld('nSize', 'ช่วงวัด (Range)', n.size, { list: 'dlRange', ph: '0–10 bar' })}</div>`;
+    h += `<div class="f"><label>ชนิดเกจ</label><div class="btnrow">${[['P', 'Pressure'], ['V', 'Vacuum'], ['C', 'Compound (±)']].map(([k, t]) => `<button class="pb ${(n.gk || 'P') === k ? 'on' : ''}" data-gk="${k}">${t}</button>`).join('')}</div></div>`;
+    h += fld('nName', 'ตำแหน่ง / คำอธิบาย', n.name, { ph: 'เช่น Pump discharge' });
+  } else if (n.type === 'note') {
+    h += fld('nName', 'ข้อความ', n.name) + `<div class="grid2">${fld('nFs', 'ขนาดตัวอักษร', n.fs || 14, { type: 'number' })}<div class="f"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="nBold" ${n.bold ? 'checked' : ''}> ตัวหนา</label></div></div>`;
+  } else if (n.type === 'offpage') {
+    h += fld('nName', 'ข้อความในลูกศร', n.name, { ph: 'To DWG-02 / From Tank farm' }) + fld('nTag', 'อ้างอิงแบบ (Tag)', n.tag, { ph: 'DWG-02' });
+  } else {
+    const sizeLbl = d.cat === 'eq' ? (d.box ? 'ความจุ / Spec' : 'Spec (kW, m³/h…)') : 'ขนาด (Size)';
+    h += `<div class="grid2">${fld('nTag', 'Tag no.', n.tag, { ph: d.prefix ? d.prefix + '-101' : '' })}${fld('nSize', sizeLbl, n.size, { list: d.cat === 'eq' ? '' : 'dlSizes' })}</div>`;
+    h += fld('nName', 'ชื่อ / คำอธิบาย', n.name, { ph: d.box ? 'เช่น HCl storage tank' : 'เช่น Main inlet' });
+  }
+  if (d.cfg) {
+    const pc = n.ports || {};
+    h += `<div class="sec">จุดต่อท่อ (Nozzles) แต่ละด้าน</div><div class="grid4">${[['t', 'บน'], ['b', 'ล่าง'], ['l', 'ซ้าย'], ['r', 'ขวา']].map(([k, t]) => fld('np_' + k, t, pc[k] || 0, { type: 'number' })).join('')}</div>`;
+    h += `<div class="grid2">${fld('nW', 'กว้าง', n.w, { type: 'number' })}${fld('nH', 'สูง', n.h, { type: 'number' })}</div>`;
+    h += `<div class="f"><label>รูปแบบจุดต่อ (Nozzle)</label><div class="btnrow">${[['thin', 'เส้นบาง'], ['thick', 'แท่งหนา']].map(([k, t]) => `<button class="pb ${(n.nz || 'thin') === k ? 'on' : ''}" data-nz="${k}">${t}</button>`).join('')}</div></div>`;
+    h += `<div class="f"><label>ตำแหน่งข้อความในกล่อง</label><div class="btnrow">${[['', 'อัตโนมัติ'], ['t', 'บน'], ['c', 'กลาง'], ['b', 'ล่าง']].map(([k, t]) => `<button class="pb ${(n.tp || '') === k ? 'on' : ''}" data-tp="${k}">${t}</button>`).join('')}</div></div>`;
+    h += `<div class="f"><label>สีพื้น</label><div class="swatches">${FILLS.map(c => `<span class="sw ${n.fill === c ? 'on' : ''}" data-fill="${c}" style="background:${c}"></span>`).join('')}</div></div>`;
+  }
+  if (!d.box && !d.inner) {
+    h += `<div class="f"><label>ตำแหน่งป้ายชื่อ</label><div class="btnrow">${[['t', '↑ บน'], ['b', '↓ ล่าง'], ['l', '← ซ้าย'], ['r', '→ ขวา'], ['tr', '↗ มุม']].map(([k, t]) => `<button class="pb ${(n.lp || d.lp || (((n.rot || 0) % 180) ? 'r' : 'b')) === k ? 'on' : ''}" data-lp="${k}">${t}</button>`).join('')}</div></div>`;
+  }
+  if (inBom(n)) {
+    h += `<div class="sec">ข้อมูล BOM</div><div class="grid2">${fld('nPn', 'Part no.', n.pn || '', { ph: 'รหัสอะไหล่' })}${fld('nMat', 'วัสดุ (Body)', n.mat || '', { list: 'dlMats', ph: 'SUS316' })}</div>`;
+    h += fld('nMaker', 'ยี่ห้อ / รุ่น', n.maker || '', { ph: 'เช่น SMC GP46-10-01' });
+  }
+  h += fld('nNote', 'หมายเหตุ', n.note || '', { area: true, ph: 'รายละเอียดเพิ่มเติม (แสดงใน Equipment list)' });
+  h += `<div class="btnrow">${d.rot ? `<button class="pb" id="pRotL">⟲ หมุน</button><button class="pb" id="pRotR">⟳ หมุน</button><button class="pb" id="pFlip">⇋ กลับด้าน</button>` : ''}<button class="pb" id="pDup">⧉ ทำซ้ำ</button><button class="pb danger" id="pDel">ลบ</button></div>`;
+  const conn = pipesAt(n.id).length, kidsN = childrenOf(n).length;
+  if (d.cfg) h += `<p class="help">ลากจุด □ ที่ขอบ/มุมเพื่อปรับขนาด${kidsN ? ` · มี unit ด้านใน ${kidsN} ชิ้น (ย้ายไปพร้อมกัน)` : ' · วาง unit อื่นไว้ข้างในได้ ลากกล่องนี้แล้วของข้างในจะย้ายตาม'}</p>`;
+  h += `<p class="help">ต่อท่ออยู่ ${conn} เส้น · ${d.inline ? 'ลากวางบนเส้นท่อเพื่อแทรกอัตโนมัติ · ' : ''}ลบวาล์ว/อุปกรณ์ในท่อ ท่อจะต่อกลับให้เอง</p>`;
+  P.innerHTML = h;
+  bind('nPn', n, 'pn'); bind('nMat', n, 'mat'); bind('nMaker', n, 'maker');
+  bind('nTag', n, 'tag'); bind('nName', n, 'name'); bind('nSize', n, 'size'); bind('nNote', n, 'note'); bind('nLoop', n, 'loop');
+  bind('nFs', n, 'fs', { num: true }); bind('nBold', n, 'bold');
+  if (d.cfg) {
+    for (const k of ['t', 'b', 'l', 'r']) {
+      const el = document.getElementById('np_' + k);
+      el.addEventListener('change', () => {
+        n.ports = n.ports || {}; const v = clamp(Math.round(+el.value || 0), 0, 8);
+        // drop pipes attached to ports that no longer exist
+        n.ports[k] = v; const ids = new Set(cfgPorts(n).map(p => p.id));
+        state.pipes = state.pipes.filter(p => !((p.a.n === n.id && !ids.has(p.a.p)) || (p.b.n === n.id && !ids.has(p.b.p))));
+        cleanupJunctions(); resetMids(n.id); commit(); render(); renderProps();
+      });
+    }
+    for (const [id, key] of [['nW', 'w'], ['nH', 'h']]) {
+      const el = document.getElementById(id);
+      el.addEventListener('change', () => { n[key] = clamp(Math.round((+el.value || 40) / 10) * 10, 40, 3000); resetMids(n.id); commit(); render(); renderProps(); });
+    }
+    P.querySelectorAll('[data-nz]').forEach(b => b.onclick = () => { n.nz = b.dataset.nz; commit(); render(); renderProps(); });
+    P.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { n.tp = b.dataset.tp || undefined; commit(); render(); renderProps(); });
+    P.querySelectorAll('[data-fill]').forEach(s => s.onclick = () => { n.fill = s.dataset.fill; commit(); render(); renderProps(); });
+  }
+  P.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { n.lp = b.dataset.lp; commit(); render(); renderProps(); });
+  P.querySelectorAll('[data-gk]').forEach(b => b.onclick = () => { n.gk = b.dataset.gk; if (!n.tag || /^(PG|VG|PI)-/.test(n.tag)) { const pre = n.gk === 'V' ? 'VG' : 'PG'; if (!n.tag.startsWith(pre)) n.tag = nextTag(pre); } commit(); render(); renderProps(); });
+  P.querySelectorAll('[data-code]').forEach(c => c.onclick = () => { n.tag = c.dataset.code; commit(); render(); renderProps(); });
+  $('#pRotL') && ($('#pRotL').onclick = () => rotateSel(-1));
+  $('#pRotR') && ($('#pRotR').onclick = () => rotateSel(1));
+  $('#pFlip') && ($('#pFlip').onclick = flipSel);
+  $('#pDup').onclick = duplicateSel; $('#pDel').onclick = deleteSel;
+}
+function endName(e) {
+  const n = byId(e.n); if (!n) return '?';
+  if (n.type === 'junction') return 'Tee/open end';
+  const d = LIB[n.type];
+  const tag = d.isInst ? `${n.tag}-${n.loop}` : (n.tag || n.name || d.name);
+  return `${tag} [${e.p}]`;
+}
+function renderPipeProps(P, p) {
+  if (!p) { sel = null; return renderSheetProps(P); }
+  let h = `<h2>เส้นท่อ / Line</h2><p class="sub">${esc(endName(p.a))} → ${esc(endName(p.b))}</p>`;
+  h += `<div class="grid2">${fld('lNo', 'Line no.', p.no, { ph: '001' })}${fld('lSize', 'ขนาดท่อ', p.size, { list: 'dlSizes', ph: 'DN25 (1")' })}</div>`;
+  h += sel_('lSvc', 'Service / รหัสของไหล (สีตาม ASME A13.1)', p.svc, SERVICES.map(s => [s.c, (s.c ? s.c + ' — ' : '') + s.n]));
+  h += fld('lFluid', 'ชื่อสารเคมี / ของไหลในท่อ', p.fluid, { ph: 'เช่น HCl 35%, NaOH 48%' });
+  h += `<div class="grid2">${fld('lMat', 'วัสดุท่อ', p.mat, { list: 'dlMats', ph: 'SUS316L' })}${sel_('lLt', 'ชนิดเส้น', p.lt || 'main', Object.entries(LINES).map(([k, v]) => [k, v.name]))}</div>`;
+  h += `<div class="sec">ข้อมูลใช้งาน (Line detail)</div><div class="grid2">${fld('lPres', 'ความดันใช้งาน', p.pres, { ph: '3 bar' })}${fld('lTemp', 'อุณหภูมิ', p.temp, { ph: '25 °C' })}</div>`;
+  h += fld('lFlow', 'อัตราไหล', p.flow, { ph: '20 L/min' });
+  h += `<div class="sec">ข้อมูล BOM</div><div class="grid2">${fld('lLen', 'ความยาวท่อ (m)', p.len || '', { type: 'number', ph: 'เช่น 3.5' })}${fld('lPn', 'Part no.', p.pn || '')}</div>`;
+  h += fld('lNote', 'รายละเอียด / หมายเหตุ', p.note, { area: true, ph: 'เช่น ฉนวน, Heat tracing, Double containment, จุดตรวจรั่ว…' });
+  h += `<label class="chk"><input type="checkbox" id="lArrow" ${p.arrow !== false ? 'checked' : ''}> แสดงลูกศรทิศทางการไหล</label>`;
+  h += `<label class="chk"><input type="checkbox" id="lLabel" ${p.showLabel !== false ? 'checked' : ''}> แสดงป้ายท่อ <span class="kbd">${esc(pipeLabel(p) || 'size-svc-no-mat')}</span></label>`;
+  h += `<div class="btnrow"><button class="pb" id="lRev">⇄ กลับทิศการไหล</button><button class="pb" id="lReroute">↺ จัดเส้นใหม่</button><button class="pb" id="lTpl">ใช้ค่านี้กับท่อถัดไป</button><button class="pb danger" id="pDel">ลบท่อ</button></div>`;
+  h += `<p class="help">ลากสี่เหลี่ยม □ กลางท่อเพื่อเลื่อนแนวท่อ · ลากอุปกรณ์มาวางบนท่อเพื่อแทรก · ลากจากจุดต่อมาปล่อยบนท่อเพื่อทำ Tee</p>`;
+  P.innerHTML = h;
+  bind('lNo', p, 'no'); bind('lSize', p, 'size'); bind('lSvc', p, 'svc'); bind('lFluid', p, 'fluid'); bind('lMat', p, 'mat'); bind('lLt', p, 'lt');
+  bind('lLen', p, 'len'); bind('lPn', p, 'pn');
+  bind('lPres', p, 'pres'); bind('lTemp', p, 'temp'); bind('lFlow', p, 'flow'); bind('lNote', p, 'note'); bind('lArrow', p, 'arrow'); bind('lLabel', p, 'showLabel');
+  $('#lRev').onclick = () => { [p.a, p.b] = [p.b, p.a]; [p.ad, p.bd] = [p.bd, p.ad]; commit(); render(); renderProps(); };
+  $('#lReroute').onclick = () => { p.mid = null; commit(); render(); };
+  $('#lTpl').onclick = () => { pipeTpl = { lt: p.lt || 'main', size: p.size, svc: p.svc, mat: p.mat }; buildToolbox(); toast('ท่อที่ลากถัดไปจะใช้ค่านี้'); };
+  $('#pDel').onclick = deleteSel;
+}
+function renderSheetProps(P) {
+  const m = state.meta;
+  const nEq = state.nodes.filter(n => LIB[n.type].cat === 'eq').length;
+  const nV = state.nodes.filter(n => ['valve', 'act'].includes(LIB[n.type].cat)).length;
+  let h = `<h2>ข้อมูลแบบ (Sheet)</h2><p class="sub">คลิกสัญลักษณ์หรือท่อเพื่อแก้รายละเอียด</p>`;
+  h += `<div class="stat"><div><b>${nEq}</b><span>เครื่องจักร/ถัง</span></div><div><b>${nV}</b><span>วาล์ว</span></div><div><b>${state.pipes.length}</b><span>เส้นท่อ</span></div></div>`;
+  h += fld('m_project', 'Project name', m.project, { ph: 'เช่น Etching line #2 chemical supply' });
+  h += fld('m_chemical', 'Chemical inside', m.chemical, { ph: 'เช่น HCl 35%, NaOH 48%, DI water' });
+  h += fld('m_title', 'Drawing title', m.title);
+  h += `<div class="grid2">${fld('m_dwg', 'Drawing no.', m.dwg, { ph: 'PID-001' })}${fld('m_rev', 'Rev.', m.rev)}</div>`;
+  h += `<div class="grid2">${fld('m_drawn', 'Drawn by', m.drawn)}${fld('m_checked', 'Checked by', m.checked)}</div>`;
+  h += fld('m_date', 'Date', m.date, { type: 'date' });
+  h += `<label class="chk"><input type="checkbox" id="m_legend" ${m.legend !== false ? 'checked' : ''}> แสดง Legend อัตโนมัติ</label>`;
+  h += `<label class="chk"><input type="checkbox" id="m_color" ${m.color ? 'checked' : ''}> ระบายสีท่อตามของไหล (ASME A13.1)</label>`;
+  h += `<div class="sec">วิธีใช้</div><div class="help">
+    • ลากสัญลักษณ์จาก Toolbox มาวาง (มือถือ: แตะสัญลักษณ์ แล้วแตะบนแบบ)<br>
+    • ลากจากจุด <b style="color:#1f6a8c">○</b> ไปยังจุด ○ อื่นเพื่อเดินท่อ · ปล่อยบนท่อ = ทำ Tee · ปล่อยที่ว่าง = ปลายเปิด<br>
+    • วางวาล์ว/อุปกรณ์บนเส้นท่อ = แทรกเข้าท่ออัตโนมัติ<br>
+    • ลากพื้นที่ว่างเพื่อเลื่อน · ล้อเมาส์ / 2 นิ้ว เพื่อซูม<br>
+    • <span class="kbd">R</span> หมุน · <span class="kbd">F</span> กลับด้าน · <span class="kbd">Del</span> ลบ · <span class="kbd">Ctrl+D</span> ทำซ้ำ · <span class="kbd">Ctrl+Z</span> ย้อนกลับ</div>
+    <div class="btnrow" style="margin-top:10px"><button class="pb" id="mSample">โหลดตัวอย่าง</button></div>`;
+  P.innerHTML = h;
+  for (const k of ['project', 'chemical', 'title', 'dwg', 'rev', 'drawn', 'checked', 'date', 'legend', 'color']) bind('m_' + k, m, k);
+  $('#mSample').onclick = async () => { if (state.nodes.length && !(await confirmBox('โหลดตัวอย่าง', 'แบบปัจจุบันจะถูกแทนที่ (ยังย้อนกลับไม่ได้ ถ้ายังไม่ได้บันทึก) ต้องการต่อไหม?'))) return; loadDoc(sampleDoc()); };
+}
+
+/* ============================================================
+   Modal / toast / menus
+   ============================================================ */
+function modal(title, body, buttons) {
+  return new Promise(res => {
+    $('#modal').classList.remove('wide');
+    $('#modal header').textContent = title; $('#modal .body').innerHTML = body;
+    const f = $('#modal footer'); f.innerHTML = '';
+    buttons.forEach(b => { const el = document.createElement('button'); el.textContent = b.t; if (b.c) el.className = b.c; el.onclick = () => { $('#modalBack').classList.remove('show'); res(b.v); }; f.appendChild(el); });
+    $('#modalBack').classList.add('show');
+  });
+}
+const confirmBox = (t, msg, danger) => modal(t, `<p>${msg}</p>`, [{ t: 'ยกเลิก', v: false }, { t: 'ตกลง', v: true, c: danger ? 'dan' : 'pri' }]);
+$('#modalBack').addEventListener('pointerdown', e => { if (e.target.id === 'modalBack') { $('#modalBack').classList.remove('show'); } });
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+let hintT;
+function showHint(msg, ms = 3500) { const h = $('#hint'); h.textContent = msg; h.classList.toggle('show', !!msg); clearTimeout(hintT); if (msg && ms) hintT = setTimeout(() => h.classList.remove('show'), ms); }
+function closeMenus() { $('#exportMenu').style.display = 'none'; }
+function openProps() { if (innerWidth <= 860) { $('#props').classList.add('open'); $('#scrim').classList.add('show'); } }
+function closeDrawers() { $('#props').classList.remove('open'); $('#toolbox').classList.remove('open'); $('#scrim').classList.remove('show'); }
+$('#scrim').onclick = closeDrawers;
+$('#btnTools').onclick = () => { $('#toolbox').classList.toggle('open'); $('#props').classList.remove('open'); $('#scrim').classList.toggle('show', $('#toolbox').classList.contains('open')); };
+$('#btnProps').onclick = () => { $('#props').classList.toggle('open'); $('#toolbox').classList.remove('open'); $('#scrim').classList.toggle('show', $('#props').classList.contains('open')); };
+
+/* ============================================================
+   Cloud save (artifact db) + downloads
+   ============================================================ */
+let DB = null, DL = null;
+function markDirty() {
+  const dirty = lastSaved !== null && lastSaved !== snapStr;
+  $('#cloudState').textContent = DB ? (lastSaved === null ? 'ยังไม่ได้บันทึกขึ้นคลาวด์' : dirty ? '● มีการแก้ไขที่ยังไม่บันทึก' : '✓ บันทึกแล้ว') : 'บันทึกในเครื่องอัตโนมัติ';
+}
+(async () => {
+  if (!window.claude || !claude.use) { markDirty(); return; }
+  try { DB = await claude.use('db'); } catch (e) { DB = null; }
+  try { DL = await claude.use('downloads'); } catch (e) { DL = null; }
+  markDirty();
+})();
+async function cloudSave() {
+  if (!DB) { saveLocal(); toast('บันทึกในเครื่องนี้แล้ว (บริการบันทึกออนไลน์ใช้ไม่ได้ในหน้านี้)'); return; }
+  const m = state.meta;
+  try {
+    await DB.collection('diagrams').doc(state.id).set({ title: m.project || m.title || 'Untitled', project: m.project || '', chemical: m.chemical || '', dwg: m.dwg || '', updatedAt: Date.now(), nodes: state.nodes.length, doc: JSON.parse(snapStr) });
+    lastSaved = snapStr; markDirty(); toast('บันทึกขึ้นคลาวด์แล้ว ✓');
+  } catch (e) {
+    if (e && e.code === 'unavailable') { setTimeout(cloudSave, 900); return; }
+    toast(e && e.code === 'invalid_argument' ? 'คุณไม่มีสิทธิ์บันทึกในหน้านี้ — บันทึกในเครื่องแทน' : 'บันทึกไม่สำเร็จ: ' + (e && (e.message || e.code)));
+    saveLocal();
+  }
+}
+async function openDialog() {
+  let rows = '<p class="help">กำลังโหลด…</p>';
+  const p = modal('เปิดแบบ', `<div id="openList">${rows}</div>`, [{ t: 'นำเข้าไฟล์ .json', v: 'import' }, { t: 'ปิด', v: null }]);
+  const box = $('#openList');
+  if (!DB) { box.innerHTML = '<p class="help">บริการบันทึกออนไลน์ใช้ไม่ได้ในหน้านี้ — ใช้ "นำเข้าไฟล์ .json" แทน (แบบล่าสุดถูกบันทึกในเครื่องอัตโนมัติ)</p>'; }
+  else {
+    let done = false;
+    const timer = setTimeout(() => { if (!done) box.innerHTML = '<p class="help">ยังเชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง</p>'; }, 10000);
+    try {
+      const snap = await DB.collection('diagrams').orderBy('updatedAt', 'desc').limit(200).get();
+      done = true; clearTimeout(timer);
+      if (snap.empty) box.innerHTML = '<p class="help">ยังไม่มีแบบที่บันทึกไว้</p>';
+      else {
+        box.innerHTML = '<div class="dlist">' + snap.docs.map(d => { const v = d.data();
+          return `<div class="drow"><div class="t"><b>${esc(v.title)}</b><span>${esc(v.dwg || '')} ${v.chemical ? '· ' + esc(v.chemical) : ''} · ${new Date(v.updatedAt).toLocaleString('th-TH')}</span></div><button class="pb" data-open="${d.id}">เปิด</button><button class="pb danger" data-del="${d.id}" title="ลบ">✕</button></div>`; }).join('') + '</div>';
+        box.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => {
+          let doc = snap.docs.find(x => x.id === b.dataset.open).data().doc;
+          if (!doc && DB.getDoc) { b.textContent = '…'; try { doc = await DB.getDoc(b.dataset.open); } catch (e) { b.textContent = 'เปิด'; toast('เปิดไม่สำเร็จ: ' + (e.message || e.code)); return; } }
+          $('#modalBack').classList.remove('show');
+          const c = JSON.parse(JSON.stringify(doc)); loadDoc(c); lastSaved = snapStr; markDirty(); toast('เปิดแบบแล้ว');
+        });
+        box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+          b.textContent = 'ยืนยัน?'; if (!b.dataset.arm) { b.dataset.arm = 1; return; }
+          try { await DB.collection('diagrams').doc(b.dataset.del).delete(); b.closest('.drow').remove(); } catch (e) { toast('ลบไม่สำเร็จ'); }
+        });
+      }
+    } catch (e) { done = true; clearTimeout(timer); box.innerHTML = '<p class="help">โหลดรายการไม่สำเร็จ: ' + esc(e.code || e.message) + '</p>'; }
+  }
+  const r = await p; if (r === 'import') $('#fileIn').click();
+}
+async function saveFile(filename, data) {
+  if (DL) {
+    try { await DL.save({ filename, data }); return; }
+    catch (e) { if (e && e.code === 'declined') return; if (!['unavailable', 'not_granted', 'capability_disabled', 'capability_removed'].includes(e && e.code)) { toast('ส่งออกไม่สำเร็จ: ' + (e.message || e.code)); return; } }
+  }
+  if (data instanceof Blob) { toast('การดาวน์โหลดใช้ไม่ได้ในหน้านี้ — ลองส่งออก SVG แทน'); return; }
+  const r = await modal('คัดลอกข้อมูล', `<p class="help">การดาวน์โหลดใช้ไม่ได้ในหน้านี้ — คัดลอกข้อความด้านล่างไปบันทึกเป็นไฟล์ <b>${esc(filename)}</b></p><textarea readonly>${esc(data)}</textarea>`, [{ t: 'ปิด', v: 0 }, { t: 'คัดลอก', v: 1, c: 'pri' }]);
+  if (r) { try { await navigator.clipboard.writeText(data); toast('คัดลอกแล้ว'); } catch (e) { toast('คัดลอกไม่สำเร็จ'); } }
+}
+const fileBase = () => (state.meta.dwg || state.meta.project || 'piping-diagram').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
+const csvCell = v => /[",\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+async function doExport(kind) {
+  closeMenus();
+  if (kind === 'svg') return saveFile(fileBase() + '.svg', exportSVG());
+  if (kind === 'json') return saveFile(fileBase() + '.json', JSON.stringify(state, null, 1));
+  if (kind === 'import') return $('#fileIn').click();
+  if (kind === 'lines') {
+    const rows = [['Line no', 'Size', 'Service', 'Fluid', 'Material', 'Line type', 'From', 'To', 'Pressure', 'Temp', 'Flow', 'Note']];
+    for (const p of state.pipes) rows.push([p.no, p.size, p.svc, p.fluid, p.mat, (LINES[p.lt] || LINES.main).name, endName(p.a), endName(p.b), p.pres, p.temp, p.flow, p.note]);
+    return saveFile(fileBase() + '_line-list.csv', '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n'));
+  }
+  if (kind === 'bom') return openBom();
+  if (kind === 'comps') {
+    const rows = [['Tag', 'Type', 'ชนิด', 'Name', 'Size / Spec', 'Connected lines', 'Note']];
+    for (const n of state.nodes) { const d = LIB[n.type]; if (n.type === 'junction' || n.type === 'note') continue;
+      rows.push([d.isInst ? `${n.tag}-${n.loop}` : n.tag, d.name, d.th, n.name, n.size, pipesAt(n.id).length, n.note]); }
+    return saveFile(fileBase() + '_equipment-list.csv', '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n'));
+  }
+  if (kind === 'png') {
+    const blob = new Blob([exportSVG()], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob); const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'), s = 2; c.width = SHEET.w * s; c.height = SHEET.h * s;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => saveFile(fileBase() + '.png', b), 'image/png');
+    };
+    img.onerror = () => toast('สร้างรูป PNG ไม่สำเร็จ — ลอง SVG');
+    img.src = url;
+  }
+}
+$('#fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d.nodes || !d.pipes) throw 0; d.id ||= uid(); loadDoc(d); lastSaved = null; markDirty(); toast('นำเข้าแบบแล้ว'); }
+  catch (_) { toast('ไฟล์ไม่ถูกต้อง'); }
+});
+
+/* ============================================================
+   Bill of Materials
+   ============================================================ */
+const SIGNAL_LT = new Set(['elec', 'data']);           // cables / software links – not piping material
+const TUBE_LT = new Set(['imp', 'pneu', 'cap', 'hyd']);
+const BOM_SECS = [['eq', 'Equipment / เครื่องจักร'], ['valve', 'Valves / วาล์ว'], ['fit', 'Piping items / อุปกรณ์ท่อ'], ['inst', 'Instruments / เครื่องมือวัด'], ['pipe', 'Pipe & tubing / ท่อ']];
+const inBom = n => !['junction', 'note', 'offpage', 'i_dcs', 'i_plc'].includes(n.type);   // DCS/PLC bubbles are software functions, not hardware
+const segCount = p => { const r = route(p); return r ? Math.max(0, r.pts.length - 2) : 0; };
+function bomData() {
+  const G = new Map(), meta = state.meta, ov = meta.bomPn || {};
+  const add = (key, base, ref, q = 1) => {
+    let g = G.get(key);
+    if (!g) { g = Object.assign({ key, qty: 0, tags: [], refs: [], len: 0, lines: 0 }, base); G.set(key, g); }
+    g.qty += q; if (ref) { g.refs.push(ref); if (ref.tag) g.tags.push(ref.tag); }
+    return g;
+  };
+  for (const n of state.nodes) {
+    if (!inBom(n)) continue; const d = LIB[n.type];
+    const sec = d.cat === 'act' ? 'valve' : d.cat === 'ann' ? 'fit' : d.cat;
+    const tag = d.isInst ? [n.tag, n.loop].filter(Boolean).join('-') : n.tag;
+    let desc = d.name; if (n.type === 'gauge') desc += { P: '', V: ' (vacuum)', C: ' (compound)' }[n.gk || 'P'];
+    if (d.isInst) desc = `${n.tag || 'Instrument'} – ${d.name}`;
+    let th = d.th;
+    if (d.cat === 'eq' && n.name) { desc = n.name; th = `${d.name} · ${d.th}`; }
+    add(['N', n.type, n.gk || '', d.isInst ? n.tag : '', d.cat === 'eq' ? n.name : '', n.size, n.mat, n.pn, n.maker].join('|'),
+      { sec, desc, th, size: n.size || '', mat: n.mat || '', pn: n.pn || '', maker: n.maker || '', unit: 'pc', kind: 'node' }, { k: 'node', id: n.id, tag });
+  }
+  for (const p of state.pipes) {
+    const lt = p.lt || 'main'; if (SIGNAL_LT.has(lt)) continue;
+    const tube = TUBE_LT.has(lt);
+    const g = add(['P', tube ? 'tube' : 'pipe', p.size, p.mat, p.svc, p.pn].join('|'),
+      { sec: 'pipe', desc: tube ? 'Tubing' : 'Pipe', th: tube ? 'ท่อทิวบ์' : 'ท่อ' + (p.svc ? ` (${p.svc})` : ''), size: p.size || '', mat: p.mat || '', pn: p.pn || '', maker: '', unit: 'm', kind: 'pipe' },
+      { k: 'pipe', id: p.id, tag: p.no ? [p.svc, p.no].filter(Boolean).join('-') : '' }, 0);
+    g.lines++; g.len += parseFloat(p.len) || 0; if (!(parseFloat(p.len) > 0)) g.missingLen = (g.missingLen || 0) + 1;
+  }
+  if (meta.bomAuto !== false) {
+    // elbows from route corners
+    for (const p of state.pipes) {
+      const lt = p.lt || 'main'; if (SIGNAL_LT.has(lt)) continue;
+      const c = segCount(p); if (!c) continue;
+      const tube = TUBE_LT.has(lt), key = ['A', tube ? 'tube-elbow' : 'elbow', p.size, p.mat].join('|');
+      add(key, { sec: 'fit', desc: tube ? 'Tube elbow 90°' : 'Elbow 90°', th: tube ? 'ข้องอทิวบ์' : 'ข้องอ 90°', size: p.size || '', mat: p.mat || '', pn: ov[key]?.pn || '', maker: ov[key]?.maker || '', unit: 'pc', kind: 'auto', auto: true }, null, c);
+    }
+    // tees / crosses where pipes branch at a junction
+    for (const n of state.nodes) {
+      if (n.type !== 'junction') continue; const ps = pipesAt(n.id).filter(p => !SIGNAL_LT.has(p.lt || 'main')); if (ps.length < 3) continue;
+      const sizes = [...new Set(ps.map(p => p.size).filter(Boolean))], mat = ps.map(p => p.mat).find(Boolean) || '';
+      const cross = ps.length >= 4, size = sizes.join(' × ');
+      const key = ['A', cross ? 'cross' : 'tee', size, mat].join('|');
+      add(key, { sec: 'fit', desc: cross ? 'Cross (4-way)' : (sizes.length > 1 ? 'Reducing tee' : 'Tee (3-way)'), th: cross ? 'ท่อสี่ทาง' : 'ท่อสามทาง', size, mat, pn: ov[key]?.pn || '', maker: ov[key]?.maker || '', unit: 'pc', kind: 'auto', auto: true }, null, 1);
+    }
+  }
+  const rows = [...G.values()];
+  for (const g of rows) if (g.kind === 'pipe') { g.qty = g.len ? +g.len.toFixed(2) : g.lines; g.unit = g.len ? 'm' : 'เส้น'; }
+  const order = Object.fromEntries(BOM_SECS.map(([k], i) => [k, i]));
+  rows.sort((a, b) => order[a.sec] - order[b.sec] || a.desc.localeCompare(b.desc) || a.size.localeCompare(b.size));
+  return rows;
+}
+function bomRemark(g) {
+  const t = [...new Set(g.tags.filter(Boolean))];
+  let r = t.length ? t.join(', ') : '';
+  if (g.kind === 'pipe') r = `${g.lines} เส้น` + (g.missingLen ? ` · ${g.missingLen} เส้นยังไม่ใส่ความยาว` : '') + (r ? ' · ' + r : '');
+  if (g.auto) r = 'นับจากแบบอัตโนมัติ';
+  return r;
+}
+function bomTable(rows) {
+  let i = 0, h = '<table class="bom"><thead><tr><th>#</th><th>รายการ</th><th>Size</th><th>Material</th><th>Part no.</th><th>ยี่ห้อ / รุ่น</th><th style="text-align:right">Qty</th><th>Unit</th><th>Tag / หมายเหตุ</th></tr></thead><tbody>';
+  for (const [sec, name] of BOM_SECS) {
+    const rs = rows.filter(r => r.sec === sec); if (!rs.length) continue;
+    h += `<tr class="sec"><td colspan="9">${name}</td></tr>`;
+    for (const g of rs) {
+      i++;
+      h += `<tr><td>${i}</td><td><b>${esc(g.desc)}</b>${g.auto ? '<span class="auto">AUTO</span>' : ''}<div style="font-size:11px;color:var(--muted)">${esc(g.th)}</div></td><td>${esc(g.size)}</td><td>${esc(g.mat)}</td>` +
+        `<td><input data-bk="${esc(g.key)}" data-f="pn" value="${esc(g.pn)}" placeholder="—"></td><td>${g.kind === 'pipe' ? '' : `<input data-bk="${esc(g.key)}" data-f="maker" value="${esc(g.maker)}" placeholder="—">`}</td>` +
+        `<td class="q">${g.qty}</td><td>${esc(g.unit)}</td><td class="tags">${esc(bomRemark(g))}</td></tr>`;
+    }
+  }
+  return h + '</tbody></table>';
+}
+function bomMatrix(rows) {
+  const m = state.meta, out = [
+    ['BILL OF MATERIALS'], ['Project', m.project || ''], ['Chemical inside', m.chemical || ''], ['Drawing no.', m.dwg || '', 'Rev.', m.rev || ''], ['Date', new Date().toISOString().slice(0, 10)], [],
+    ['#', 'Section', 'Item', 'รายการ', 'Size', 'Material', 'Part no.', 'Maker / Model', 'Qty', 'Unit', 'Tag / Remark']];
+  let i = 0;
+  for (const [sec, name] of BOM_SECS) for (const g of rows.filter(r => r.sec === sec)) out.push([++i, name, g.desc, g.th, g.size, g.mat, g.pn, g.maker, g.qty, g.unit, bomRemark(g)]);
+  return out;
+}
+function applyBomEdit(key, f, v) {
+  const g = bomData().find(r => r.key === key); if (!g) return;
+  if (g.auto) { state.meta.bomPn = state.meta.bomPn || {}; state.meta.bomPn[key] = Object.assign({}, state.meta.bomPn[key], { [f]: v }); }
+  else for (const r of g.refs) { const o = r.k === 'node' ? byId(r.id) : pipeById(r.id); if (o) o[f] = v; }
+  commit();
+}
+let XLSXlib = null;
+function loadXlsx() {
+  if (XLSXlib) return Promise.resolve(XLSXlib);
+  const srcs = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
+  const tryLoad = i => new Promise((res, rej) => {
+    if (i >= srcs.length) return rej(new Error('xlsx unavailable'));
+    const sc = document.createElement('script'); sc.src = srcs[i];
+    sc.onload = () => window.XLSX ? res(XLSXlib = window.XLSX) : tryLoad(i + 1).then(res, rej);
+    sc.onerror = () => { sc.remove(); tryLoad(i + 1).then(res, rej); };
+    document.head.appendChild(sc);
+  });
+  return tryLoad(0);
+}
+async function exportBom(kind) {
+  const M = bomMatrix(bomData());
+  if (kind === 'csv') return saveFile(fileBase() + '_BOM.csv', '\ufeff' + M.map(r => r.map(csvCell).join(',')).join('\n'));
+  if (kind === 'copy') { try { await navigator.clipboard.writeText(M.map(r => r.join('\t')).join('\n')); toast('คัดลอกแล้ว — วางใน Excel / Google Sheets ได้เลย'); } catch (e) { toast('คัดลอกไม่สำเร็จ'); } return; }
+  try {
+    const X = await loadXlsx();
+    const ws = X.utils.aoa_to_sheet(M);
+    ws['!cols'] = [4, 26, 26, 22, 14, 12, 16, 22, 8, 7, 40].map(w => ({ wch: w }));
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }];
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'BOM');
+    const buf = X.write(wb, { type: 'array', bookType: 'xlsx' });
+    await saveFile(fileBase() + '_BOM.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  } catch (e) { toast('สร้างไฟล์ Excel ไม่สำเร็จ — ใช้ CSV แทน'); }
+}
+async function openBom() {
+  closeMenus();
+  const rows = bomData();
+  const m = state.meta, nItems = rows.filter(r => r.kind !== 'pipe').reduce((a, r) => a + r.qty, 0);
+  const body = `<div class="bomhead"><span>Project: <b>${esc(m.project || '—')}</b></span><span>Chemical: <b>${esc(m.chemical || '—')}</b></span><span>DWG: <b>${esc(m.dwg || '—')}</b></span><span>${rows.length} รายการ · ${nItems} ชิ้น</span></div>
+    <label class="chk" style="margin:0 0 8px"><input type="checkbox" id="bomAuto" ${m.bomAuto !== false ? 'checked' : ''}> นับข้องอ 90° และสามทาง/สี่ทางจากเส้นท่ออัตโนมัติ</label>
+    <div class="bomwrap" id="bomWrap">${rows.length ? bomTable(rows) : '<p class="help" style="padding:16px">ยังไม่มีรายการ — วาดแบบก่อน</p>'}</div>
+    <p class="help" style="margin-top:8px">แก้ Part no. / ยี่ห้อ-รุ่น ในตารางได้เลย (มีผลกับทุกชิ้นในแถวนั้น) · ใส่ความยาวท่อได้ที่รายละเอียดของท่อแต่ละเส้น · ข้องอนับจากมุมของเส้นท่อในแบบ</p>`;
+  const pr = modal('Bill of Materials (BOM)', body, [{ t: 'ปิด', v: null }, { t: 'คัดลอกตาราง', v: 'copy' }, { t: 'CSV', v: 'csv' }, { t: 'Excel (.xlsx)', v: 'xlsx', c: 'pri' }]);
+  const wire = () => {
+    document.querySelectorAll('#bomWrap input[data-bk]').forEach(inp => inp.addEventListener('change', () => {
+      applyBomEdit(inp.dataset.bk, inp.dataset.f, inp.value.trim());
+      setTimeout(() => { $('#bomWrap').innerHTML = bomTable(bomData()); wire(); render(); }, 0);
+    }));
+  };
+  $('#modal').classList.add('wide');
+  wire();
+  $('#bomAuto').onchange = e => { m.bomAuto = e.target.checked; commit(); $('#bomWrap').innerHTML = bomTable(bomData()); wire(); };
+  const r = await pr; $('#modal').classList.remove('wide');
+  if (r) exportBom(r);
+}
+
+/* ============================================================
+   Top bar & keyboard
+   ============================================================ */
+$('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
+$('#btnRot').onclick = () => rotateSel(1); $('#btnDel').onclick = deleteSel;
+$('#btnSave').onclick = cloudSave; $('#btnBom').onclick = openBom; $('#btnOpen').onclick = openDialog;
+$('#btnNew').onclick = async () => { if (state.nodes.length && !(await confirmBox('สร้างแบบใหม่', 'แบบปัจจุบันจะถูกปิด — บันทึกไว้แล้วหรือยัง?', true))) return; loadDoc(blankDoc()); lastSaved = null; markDirty(); };
+$('#btnExport').onclick = e => { const m = $('#exportMenu'), r = e.currentTarget.getBoundingClientRect(); m.style.display = 'block'; m.style.left = Math.min(r.left, innerWidth - 250) + 'px'; m.style.top = (r.bottom + 6) + 'px'; e.stopPropagation(); };
+$('#exportMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (b) doExport(b.dataset.x); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#exportMenu') && !e.target.closest('#btnExport')) closeMenus(); });
+$('#zIn').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.25); };
+$('#zOut').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 0.8); };
+$('#zFit').onclick = () => { fitView(); render(); };
+window.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase(); const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); cloudSave(); return; }
+  if (typing) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); return; }
+  if (e.key === 'Escape') { setMode(null); if (drag) { drag = null; } sel = null; render(); renderProps(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
+  else if (e.key === 'r' || e.key === 'R') rotateSel(e.shiftKey ? -1 : 1);
+  else if (e.key === 'f' || e.key === 'F') flipSel();
+  else if (sel && sel.k === 'node' && e.key.startsWith('Arrow')) {
+    e.preventDefault(); const n = byId(sel.id), s = e.shiftKey ? 50 : 10;
+    const dx = e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, dy = e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0;
+    for (const m of [n, ...childrenOf(n)]) { m.x += dx; m.y += dy; resetMids(m.id); } commit(); render();
+  }
+});
+window.addEventListener('resize', () => render());
+
+/* ============================================================
+   Sample & boot
+   ============================================================ */
+function sampleDoc() {
+  const d = blankDoc();
+  d.meta.project = 'Chemical supply line — ตัวอย่าง'; d.meta.chemical = 'NaOH 10%'; d.meta.dwg = 'PID-001'; d.meta.title = 'CHEMICAL DOSING SYSTEM';
+  const old = state; state = d;
+  const add = (type, x, y, o = {}) => { const n = Object.assign(makeNode(type, x, y), o); state.nodes.push(n); return n; };
+  const T = add('tank_v', 340, 430, { tag: 'TK-101', name: 'NaOH tank', size: '1,000 L', ports: { t: 1, b: 1, l: 0, r: 1 } });
+  const V1 = add('ball', 340, 600, { rot: 90, tag: 'HV-101', size: 'DN25' });
+  const S = add('strainer', 420, 680, { tag: 'STR-101', size: 'DN25' });
+  const P = add('pump', 540, 680, { tag: 'P-101', name: 'Dosing pump', size: '0.75 kW' });
+  const C = add('check', 640, 660, { tag: 'HV-102', size: 'DN20' });
+  const J = { id: uid(), type: 'junction', x: 720, y: 660, rot: 0, fx: 1 }; state.nodes.push(J);
+  const PI = add('i_field', 720, 580, { tag: 'PI', loop: '101', size: '0–10 bar' });
+  const SV = add('sol', 820, 660, { tag: 'SV-101', size: 'DN20' });
+  const M = add('machine', 1040, 560, { tag: 'M-01', name: 'Etching machine', ports: { t: 0, b: 0, l: 2, r: 1 } });
+  const PLC = add('i_plc', 820, 520, { tag: 'XC', loop: '101' });
+  const OP = add('offpage', 1220, 560, { name: 'To WWT', tag: 'DWG-02' });
+  const base = { lt: 'main', size: 'DN25 (1")', svc: 'CHM', mat: 'PVC', fluid: 'NaOH 10%' };
+  const pp = (a, b, o = {}) => { const p = newPipe(a, b, Object.assign({}, base, o)); return p; };
+  pp({ n: T.id, p: 'b1' }, { n: V1.id, p: 'a' }, { no: '001' });
+  pp({ n: V1.id, p: 'b' }, { n: S.id, p: 'a' }, { no: '001', showLabel: false });
+  pp({ n: S.id, p: 'b' }, { n: P.id, p: 'in' }, { showLabel: false });
+  pp({ n: P.id, p: 'out' }, { n: C.id, p: 'a' }, { size: 'DN20 (3/4")', no: '002', showLabel: false });
+  pp({ n: C.id, p: 'b' }, { n: J.id, p: 'c' }, { size: 'DN20 (3/4")', no: '002', showLabel: false });
+  pp({ n: J.id, p: 'c' }, { n: SV.id, p: 'a' }, { size: 'DN20 (3/4")', no: '002', showLabel: false });
+  pp({ n: SV.id, p: 'b' }, { n: M.id, p: 'l2' }, { size: 'DN20 (3/4")', no: '002' });
+  pp({ n: PI.id, p: 'b' }, { n: J.id, p: 'c' }, { lt: 'imp', size: '', svc: '', mat: '', no: '', fluid: '' });
+  pp({ n: PLC.id, p: 'b' }, { n: SV.id, p: 's' }, { lt: 'elec', size: '', svc: '', mat: '', no: '', fluid: '' });
+  pp({ n: M.id, p: 'r1' }, { n: OP.id, p: 'a' }, { svc: 'DR', no: '003', fluid: 'Rinse drain', mat: 'PP' });
+  state = old;
+  return d;
+}
+function boot() {
+  buildToolbox();
+  let d = null;
+  try { const s = localStorage.getItem('pid-builder-draft'); if (s) d = JSON.parse(s); } catch (e) {}
+  if (!d || !d.nodes) d = sampleDoc();
+  state = d; state.meta = Object.assign(blankDoc().meta, d.meta || {});
+  snapStr = JSON.stringify(state);
+  requestAnimationFrame(() => { fitView(); render(); renderProps(); markDirty(); showHint('ลากสัญลักษณ์จาก Toolbox มาวาง · ลากจากจุด ○ เพื่อเดินท่อ', 5000); });
+}
+// datalists
+document.body.insertAdjacentHTML('beforeend',
+  `<datalist id="dlSizes">${SIZES.map(s => `<option value="${s}">`).join('')}</datalist>` +
+  `<datalist id="dlMats">${MATERIALS.map(s => `<option value="${s}">`).join('')}</datalist>` +
+  `<datalist id="dlRange">${['0–1 MPa','0–10 bar','0–16 bar','0–6 kgf/cm²','-100–0 kPa','-0.1–0 MPa','-100–200 kPa','-0.1–0.5 MPa','-76–0 cmHg'].map(s => `<option value="${s}">`).join('')}</datalist>` +
+  `<datalist id="dlInst">${INST_CODES.map(s => `<option value="${s}">`).join('')}</datalist>`);
+boot();
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
