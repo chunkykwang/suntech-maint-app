@@ -1,5 +1,5 @@
 /* Other › UPLOAD PICTURE — v1 offline
- * 1 รอบ = Title + หลายรูป → โฟลเดอร์ "YYYYMMDD-Title" ใน Drive › Upload picture
+ * 1 รอบ = Title + หลายรูป → โฟลเดอร์ "YYYYMMDD_Title_User name" ใน Drive › Upload picture
  * รูปย่อเหลือ ~50–60 KB บนเครื่อง · คิว 'upload.outbox' ส่งทีละรูป (เน็ตหลุดส่งต่อได้, key กันซ้ำ)
  */
 (function () {
@@ -43,7 +43,8 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function cleanTitle(s) { return String(s || '').replace(/[\\\/:*?"<>|#%\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
-  function folderName() { return ($('uDate').value || today()).replace(/-/g, '') + '-' + (cleanTitle($('uTitle').value) || 'Title'); }
+  function userName() { return cleanTitle(Session.user()).slice(0, 40) || 'unknown'; }
+  function folderName() { return ($('uDate').value || today()).replace(/-/g, '') + '_' + (cleanTitle($('uTitle').value) || 'Title') + '_' + userName(); }
 
   /* ---------- ย่อรูป ~50–60 KB ---------- */
   function kb(u) { return Math.round((u.length - u.indexOf(',') - 1) * 0.75 / 1024); }
@@ -127,7 +128,7 @@
     var go = function () {
       syncing = true; paint();
       var b = OUTBOX[0];
-      var step = b.folderId ? Promise.resolve() : call('upl.start', { date: b.date, title: b.title }, 60000).then(function (r) { b.folderId = r.folderId; b.url = r.url; b.folder = r.folderName; return save(); });
+      var step = b.folderId ? Promise.resolve() : call('upl.start', { date: b.date, title: b.title, by: b.by }, 60000).then(function (r) { b.folderId = r.folderId; b.url = r.url; b.folder = r.folderName; return save(); });
       step.then(function next() {
         var p = b.photos.filter(function (x) { return !x.done; })[0];
         if (!p) return null;
