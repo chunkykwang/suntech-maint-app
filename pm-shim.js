@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var K_INIT = 'pm.init', K_OUT = 'pm.outbox', K_ANS = 'pm.answered', K_PROG = 'pm.prog:', K_IMG = 'pm.img:';
-  var OUTBOX = [], syncing = false, newData = null;
+  var OUTBOX = [], syncing = false, newData = null, loadErr = '';
   var ready = Store.get(K_OUT).then(function (v) { OUTBOX = Array.isArray(v) ? v : []; }, function () { OUTBOX = []; });
 
   function $(id) { return document.getElementById(id); }
@@ -153,6 +153,7 @@
     var im = $('pmImg'); im.hidden = !imgTxt; im.textContent = 'รูปในเครื่อง ' + imgTxt + (preloading ? ' ...' : '');
     im.className = 'pmpill' + (imgWarn ? ' wait' : '');
     $('pmNew').hidden = !newData;
+    var le = $('pmErr'); if (le) le.hidden = !loadErr;
   }
   function openQueue() {
     var box = $('pmQList'); box.innerHTML = '';
@@ -191,7 +192,7 @@
             var a = JSON.stringify([d.items, d.machines, d.plan]), b = JSON.stringify([cached.items, cached.machines, cached.plan]);
             if (a !== b) { newData = d; render(); }
             preload(d.items);
-          }, function () { preload(cached.items); });
+          }, function (er) { if (er && er.code !== 'OFFLINE' && er.code !== 'PIN') { loadErr = er.message || String(er); render(); } preload(cached.items); });
           setLoaded(cached.loadedAt);
           return withQueuedProgress(cached);
         }
@@ -288,6 +289,7 @@
       $('pmQWrap').hidden = true;
     };
     $('pmImg').onclick = openQueue;
+    if ($('pmErr')) $('pmErr').onclick = function () { alert('โหลดข้อมูลล่าสุดจากเซิร์ฟเวอร์ไม่สำเร็จ ตอนนี้แอปใช้ข้อมูลเก่าที่เก็บในเครื่อง\n\n' + loadErr); };
     $('pmNew').onclick = function () {
       if (confirm('โหลดข้อมูลใหม่? คำตอบที่ยังไม่ส่งยังอยู่ แต่รูปที่ถ่ายไว้แล้วยังไม่ส่งต้องถ่ายใหม่')) location.reload();
     };
