@@ -48,7 +48,8 @@
   /* ---------- รวมผลที่รอส่งในเครื่องเข้ากับข้อมูลจากเซิร์ฟเวอร์ ---------- */
   function rowAns(r) {
     return { v: r[1] ? 'OK' : (r[2] ? 'NG' : (r[5] ? 'NA' : '')), note: r[3] || '', fixed: !!r[4],
-             res: r[7] === undefined || r[7] === null ? '' : String(r[7]), unit: r[8] || '' };
+             res: r[7] === undefined || r[7] === null ? '' : String(r[7]), unit: r[8] || '',
+             resArr: Array.isArray(r[9]) && r[9].length ? [r[7] == null ? '' : String(r[7])].concat(r[9].map(String)) : undefined };
   }
   function queuedFor(key) {
     var out = {};

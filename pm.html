@@ -113,6 +113,8 @@
   .resblk{background:#f7faff;border:1px solid #cfe0f5;border-radius:10px;padding:10px}
   .resrow{display:flex;gap:8px;align-items:center}
   .resin{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--text)}
+  .resrow.multi{margin-bottom:6px}
+  .reslab{min-width:34px;text-align:center;font-weight:800;font-size:16px;background:var(--line);border-radius:8px;padding:10px 6px}
   .sgn{padding:10px 14px;font-size:18px;font-weight:700;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--sub)}
   .unit1{font-weight:700;color:var(--brand);font-size:17px;white-space:nowrap}
   .units{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -274,12 +276,12 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261203d"></script>
-<script src="store.js?v=20261203d"></script>
-<script src="api.js?v=20261203d"></script>
-<script src="session.js?v=20261203d"></script>
+<script src="config.js?v=20261204a"></script>
+<script src="store.js?v=20261204a"></script>
+<script src="api.js?v=20261204a"></script>
+<script src="session.js?v=20261204a"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261203d"></script>
+<script src="pm-shim.js?v=20261204a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -351,15 +353,19 @@
   function noteShown(it,a){ return !!(a&&(a.v==='NG'||(it.need&&a.v==='OK'))); }              // ข้อที่ต้องกรอกผล: มีช่อง Note ไว้อธิบายเพิ่ม (ไม่บังคับ)
   function resultShown(it,a){ return !!(it.need&&a&&(a.v==='OK'||a.v==='NG')); }               // need result = yes: มีช่อง Result แยกจาก Note
   function needPhoto(it,a){ return !!(it.photoReq && a && (a.v==='OK'||a.v==='NG')); }
+  // ข้อที่มีคอลัมน์ Result labels (เช่น R;S;T) = กรอกหลายค่า: ค่าแรกอยู่ใน a.res, ทั้งหมดอยู่ใน a.resArr
+  function resLabels(it){ return (it.resLabels&&it.resLabels.length>1)?it.resLabels:[]; }
+  function resVals(a,n){ var arr=(a&&a.resArr)||[]; var out=[]; for(var i=0;i<n;i++) out.push(String(arr[i]!=null?arr[i]:(i===0&&a&&a.res)||'')); return out; }
   function normNum(v){var t=String(v).trim().replace(',','.');return /^-?\d+(\.\d+)?$/.test(t)?t:null;}
   function problems(it){
     var a=ANS[it.no]; if(!a||!a.v) return null;
     var msgs=[];
     if(noteRequired(it,a) && !(a.note||'').trim()) msgs.push('ต้องกรอก Note (NG)');
     if(resultShown(it,a)){
-      var r=(a.res||'').trim();
-      if(!r) msgs.push('ต้องกรอกผล (Result)');
-      else if(it.resType==='number' && normNum(r)===null) msgs.push('Result ต้องเป็นตัวเลข');
+      var labs=resLabels(it), vals=labs.length?resVals(a,labs.length):[(a.res||'').trim()];
+      var miss=vals.filter(function(x){return !String(x||'').trim();}).length;
+      if(miss) msgs.push(labs.length?'ต้องกรอกผลครบ '+labs.length+' ค่า ('+labs.join(' / ')+')':'ต้องกรอกผล (Result)');
+      else if(it.resType==='number' && vals.some(function(x){return normNum(x)===null;})) msgs.push('Result ต้องเป็นตัวเลข');
       if((it.units||[]).length>1 && !a.unit) msgs.push('ต้องเลือกหน่วย');
     }
     if(needPhoto(it,a) && !PHOTOS[it.no]) msgs.push('ต้องถ่ายรูป');
@@ -662,25 +668,32 @@
       var units=it.units||[], isNum=(it.resType==='number');
       if(units.length===1 && !a.unit && ANS[it.no]){ ANS[it.no].unit=units[0]; a=ANS[it.no]; }
       var rb=h('div',{class:'extra resblk'});
-      rb.appendChild(h('div',{class:'reqtxt',text:'* ผลที่วัดได้ (Result)'+(isNum?' — ตัวเลข':'')}));
-      var row=h('div',{class:'resrow'});
-      var inp=h('input',{type:'text',class:'resin',placeholder:isNum?'0.00':'พิมพ์ผล...',autocomplete:'off'});
-      if(isNum) inp.setAttribute('inputmode','decimal');          // มือถือขึ้นแป้นตัวเลข
-      inp.value=a.res||'';
-      inp.oninput=function(){
-        var v=inp.value;
-        if(isNum){ v=v.replace(/[^0-9.,\-]/g,''); if(v!==inp.value) inp.value=v; }
-        ANS[it.no].res=v; ANS[it.no].sent=false; box._badge.classList.add('hidden');
-        save(); box.classList.remove('bad'); updateProgress();
-      };
-      row.appendChild(inp);
-      if(isNum){
-        var sg=h('button',{type:'button',class:'sgn',text:'±'});       // แป้นตัวเลขบางรุ่นไม่มีเครื่องหมายลบ
-        sg.onclick=function(){var v=inp.value; inp.value=(v.charAt(0)==='-')?v.slice(1):('-'+v); inp.oninput(); inp.focus();};
-        row.appendChild(sg);
-      }
-      if(units.length===1) row.appendChild(h('span',{class:'unit1',text:units[0]}));
-      rb.appendChild(row);
+      rb.appendChild(h('div',{class:'reqtxt',text:'* ผลที่วัดได้ (Result)'+(isNum?' — ตัวเลข':'')+(resLabels(it).length?' · กรอก '+resLabels(it).length+' ค่า':'')}));
+      var labs=resLabels(it), cur=labs.length?resVals(a,labs.length):[a.res||''];
+      (labs.length?labs:['']).forEach(function(lab,k){
+        var row=h('div',{class:'resrow'+(labs.length?' multi':'')});
+        if(lab) row.appendChild(h('span',{class:'reslab',text:lab}));
+        var inp=h('input',{type:'text',class:'resin',placeholder:isNum?'0.00':'พิมพ์ผล...',autocomplete:'off'});
+        if(lab) inp.setAttribute('aria-label','Result '+lab);
+        if(isNum) inp.setAttribute('inputmode','decimal');          // มือถือขึ้นแป้นตัวเลข
+        inp.value=cur[k]||'';
+        inp.oninput=function(){
+          var v=inp.value;
+          if(isNum){ v=v.replace(/[^0-9.,\-]/g,''); if(v!==inp.value) inp.value=v; }
+          if(labs.length){ var arr=resVals(ANS[it.no],labs.length); arr[k]=v; ANS[it.no].resArr=arr; ANS[it.no].res=arr[0]; }
+          else ANS[it.no].res=v;
+          ANS[it.no].sent=false; box._badge.classList.add('hidden');
+          save(); box.classList.remove('bad'); updateProgress();
+        };
+        row.appendChild(inp);
+        if(isNum){
+          var sg=h('button',{type:'button',class:'sgn',text:'±'});       // แป้นตัวเลขบางรุ่นไม่มีเครื่องหมายลบ
+          sg.onclick=function(){var v=inp.value; inp.value=(v.charAt(0)==='-')?v.slice(1):('-'+v); inp.oninput(); inp.focus();};
+          row.appendChild(sg);
+        }
+        if(units.length===1) row.appendChild(h('span',{class:'unit1',text:units[0]}));
+        rb.appendChild(row);
+      });
       if(units.length>1){
         var ur=h('div',{class:'units'});
         units.forEach(function(u){
@@ -959,13 +972,15 @@
       var a=ANS[it.no]; if(!a||!a.v) return;
       if(onlyUnsent && a.sent) return;
       var note=(a.v!=='NA'&&noteShown(it,a))?(a.note||'').replace(/[\r\n]+/g,' ').trim():'';
-      var res='', unit='';
+      var res='', unit='', more=[];
+      var conv=function(x){ var rr=String(x||'').trim(); if(it.resType==='number'){var nn=normNum(rr); return nn===null?rr:Number(nn);} return rr; };
       if(resultShown(it,a)){
-        var rr=(a.res||'').trim();
-        if(it.resType==='number'){var nn=normNum(rr); res=(nn===null?rr:Number(nn));} else res=rr;
+        var labs=resLabels(it);
+        if(labs.length){ var vals=resVals(a,labs.length).map(conv); res=vals[0]; more=vals.slice(1); }
+        else res=conv(a.res);
         unit=a.unit||'';
       }
-      rows.push([it.no, a.v==='OK'?1:0, a.v==='NG'?1:0, note, (a.v==='NG'&&a.fixed)?1:0, a.v==='NA'?1:0, PHOTOS[it.no]||'', res, unit]);
+      rows.push([it.no, a.v==='OK'?1:0, a.v==='NG'?1:0, note, (a.v==='NG'&&a.fixed)?1:0, a.v==='NA'?1:0, PHOTOS[it.no]||'', res, unit, more]);
     });
     return rows;
   }
