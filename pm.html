@@ -208,18 +208,18 @@
   <div id="loadErr" class="errs hidden" style="max-width:560px;margin:0 auto 12px"></div>
   <div class="form">
     <h2>PM Checklist</h2>
-    <div class="hint">เลือกเดือนที่ทำ PM และเครื่องที่ได้รับมอบหมาย แล้วกด Confirm (ชื่อมาจากการเข้าสู่ระบบที่หน้าแรก)</div>
+    <div id="resumeBox" class="hidden" style="background:#fff4e5;border-radius:10px;padding:10px 12px;margin:0 0 12px">
+      <div id="resumeTxt" style="font-weight:600;margin-bottom:8px"></div>
+      <button id="btnResume" type="button">ทำต่อเครื่องนี้</button></div>
+    <div class="hint">เลือกเดือนที่ทำ PM และเครื่องที่ได้รับมอบหมาย แล้วกด Confirm (ชื่อมาจากการเข้าสู่ระบบที่หน้าแรก: <b id="whoTxt"></b>)</div>
 
-    <div class="fld" id="gName"><label>ผู้ปฏิบัติงาน</label>
+    <div class="fld hidden" id="gName"><label>ดูงานของ (admin)</label>
       <select id="iNameSel"></select>
-      <div class="em">กรุณาเลือกชื่อ</div></div>
+      <div class="em">กรุณาเลือก</div></div>
 
     <div class="fld" id="gMonth"><label>เดือนที่ทำ PM</label>
       <select id="iMonth"></select></div>
 
-    <div class="fld hidden" id="gAdmin"><label>รหัสผ่าน admin</label>
-      <div class="pwrow"><input type="password" id="iAdminPw" inputmode="numeric" autocomplete="off" placeholder="รหัสผ่าน"><button id="btnAdminUnlock" type="button">ปลดล็อก</button></div>
-      <div class="em" id="adminErr">รหัสผ่านไม่ถูกต้อง</div></div>
 
     <div id="noPlan" class="hint hidden" style="color:var(--ng)">ยังไม่มีแผนงานในชีต Plan — ให้หัวหน้ากรอกแผนก่อน (หรือเข้าด้วย admin เพื่อทดสอบ)</div>
   </div>
@@ -277,12 +277,12 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261204b"></script>
-<script src="store.js?v=20261204b"></script>
-<script src="api.js?v=20261204b"></script>
-<script src="session.js?v=20261204b"></script>
+<script src="config.js?v=20261205a"></script>
+<script src="store.js?v=20261205a"></script>
+<script src="api.js?v=20261205a"></script>
+<script src="session.js?v=20261205a"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261204b"></script>
+<script src="pm-shim.js?v=20261205a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -290,7 +290,8 @@
   var ANS = {};      // no -> {v:'OK'|'NG'|'NA', note:'', fixed:false, sent:false}
   var PHOTOS = {};   // no -> dataURI (เก็บในหน่วยความจำเท่านั้น ไม่เก็บร่าง)
   var ITEMBOX = {};  // no -> {it, box}
-  var ADMIN_NAME = 'admin', ADMIN_OK = false;   // โหมดทดสอบ: ปลดล็อกด้วยรหัสผ่านที่ตรวจฝั่งเซิร์ฟเวอร์
+  var ADMIN_NAME = 'admin', ADMIN_OK = false;   // admin = เข้าสู่ระบบหน้าแรกด้วยรหัส admin แล้ว (ไม่ต้องใส่รหัสซ้ำ)
+  var VIEW_ALL = '*', VIEW_TEST = '__test__';   // admin เลือกดู: ทุกคน / ชื่อคน / โหมดทดสอบ
   var PHOTO_MAX_PX = 900;      // ด้านยาวสุดของรูปที่ส่ง (px) — เพิ่ม = ชัดขึ้น แต่ไฟล์ใหญ่ขึ้น/ส่งช้าลง
   var PHOTO_QUALITY = 0.72;    // คุณภาพ JPEG เริ่มต้น — ลดลงเองจนรูปไม่เกิน PHOTO_MAX_KB
   var PHOTO_MAX_KB = 60;       // ขนาดรูปสูงสุดต่อรูป (KB)
@@ -321,7 +322,8 @@
   function monthNow(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);}
   function keyOf(month,machine,period,job){return [month,machine,period,job].join('|');}
   function isAdminName(){return (SESS.name||'').toLowerCase()===ADMIN_NAME;}
-  function monthKey(){return isAdminName()?('TEST-'+SESS.month):SESS.month;}   // ข้อมูลทดสอบแยกจากเดือนจริง
+  function isTest(){return isAdminName()&&SESS.view===VIEW_TEST;}
+  function monthKey(){return isTest()?('TEST-'+SESS.month):SESS.month;}   // ข้อมูลทดสอบแยกจากเดือนจริง
   function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify({sess:SESS,ans:ANS}));}catch(e){}}
   function load(){
     try{
@@ -381,18 +383,21 @@
   function setupName(){          // ชื่อมาจากการเข้าสู่ระบบที่หน้าแรก (session.js) — เปลี่ยนชื่อได้ที่หน้าแรกเท่านั้น
     var names=uniq(PLAN.map(function(p){return p.inspector;})).filter(function(n){return n.toLowerCase()!==ADMIN_NAME;}).sort();
     var who=Session.isAdmin()?ADMIN_NAME:Session.user();
-    if(SESS.name!==who){ SESS.name=who; resetSelection(); ADMIN_OK=false; }
-    var sel=$('iNameSel'); sel.innerHTML='';
-    sel.appendChild(h('option',{value:who,text:who===ADMIN_NAME?'admin (ทดสอบ)':who}));
-    sel.value=who; sel.disabled=true;
+    if(SESS.name!==who){ SESS.name=who; SESS.view=''; resetSelection(); }
+    ADMIN_OK=isAdminName();
+    $('whoTxt').textContent=who;
+    $('gName').classList.toggle('hidden',!ADMIN_OK);       // ช่องเลือกชื่อ: เห็นเฉพาะ admin
+    if(ADMIN_OK){
+      if(!SESS.view) SESS.view=VIEW_ALL;
+      var sel=$('iNameSel'); sel.innerHTML=''; sel.disabled=false;
+      sel.appendChild(h('option',{value:VIEW_ALL,text:'ทุกคน'}));
+      names.forEach(function(n){sel.appendChild(h('option',{value:n,text:n}));});
+      sel.appendChild(h('option',{value:VIEW_TEST,text:'โหมดทดสอบ (ทุกเครื่อง, ข้อมูล TEST)'}));
+      if(SESS.view!==VIEW_ALL&&SESS.view!==VIEW_TEST&&names.indexOf(SESS.view)<0) SESS.view=VIEW_ALL;
+      sel.value=SESS.view;
+      sel.onchange=function(){clearErr();SESS.view=sel.value;resetSelection();save();renderPlan();renderDetail();updatePrep();};
+    }
     $('noPlan').classList.toggle('hidden',names.length>0);
-    $('gAdmin').classList.toggle('hidden',!(isAdminName()&&!ADMIN_OK));
-  }
-  var AUTO_ADMIN_TRIED=false;
-  function autoAdmin(){          // admin เข้าสู่ระบบด้วยรหัสแล้ว: ลองปลดล็อกให้เอง ถ้าไม่ผ่านให้พิมพ์รหัสเอง
-    if(AUTO_ADMIN_TRIED||!isAdminName()||ADMIN_OK||!Session.adminPw()||!navigator.onLine) return;
-    AUTO_ADMIN_TRIED=true;
-    $('iAdminPw').value=Session.adminPw(); $('btnAdminUnlock').click();
   }
   function setupAdmin(){
     var types=uniq(MACHINES.map(function(m){return m.type;})).sort();
@@ -404,19 +409,6 @@
     var js=$('adminJob'); js.innerHTML='';
     jobs.forEach(function(j){js.appendChild(h('option',{value:j,text:'Job: '+j}));});
     ts.onchange=js.onchange=function(){resetSelection();renderPlan();renderDetail();};
-    $('btnAdminUnlock').onclick=function(){
-      var btn=this, pw=$('iAdminPw').value;
-      if(!pw) return;
-      btn.disabled=true;
-      google.script.run
-        .withSuccessHandler(function(ok){
-          btn.disabled=false;
-          if(ok){ADMIN_OK=true;$('gAdmin').classList.add('hidden');$('gAdmin').classList.remove('err');$('iAdminPw').value='';renderPlan();toast('ปลดล็อก admin แล้ว');}
-          else {$('gAdmin').classList.add('err');}
-        })
-        .withFailureHandler(function(err){btn.disabled=false;toast('ตรวจรหัสผ่านไม่สำเร็จ: '+(err&&err.message?err.message:err));})
-        .checkAdmin(pw);
-    };
   }
 
   function setupMonth(){
@@ -466,23 +458,22 @@
   }
   function renderPlan(){
     var list=$('planList'); list.innerHTML='';
-    $('adminTools').classList.toggle('hidden',!(isAdminName()&&ADMIN_OK));
+    $('adminTools').classList.toggle('hidden',!isTest());
     $('slicerBox').classList.add('hidden');
     if(!SESS.name){list.appendChild(h('div',{class:'hint',text:'เลือกชื่อผู้ปฏิบัติงานก่อน'}));return;}
     var mine, allMine;
-    if(isAdminName()){
-      if(!ADMIN_OK){list.appendChild(h('div',{class:'hint',text:'ใส่รหัสผ่าน admin เพื่อดูรายการเครื่อง'}));return;}
+    if(isTest()){
       var tf=$('adminType').value, jb=$('adminJob').value||'PM';
       mine=MACHINES.filter(function(m){return !tf||m.type===tf;}).map(function(m){
         return {month:'TEST-'+SESS.month,inspector:ADMIN_NAME,machine:m.machine,period:'Annual',job:jb};
       });
       list.appendChild(h('div',{class:'hint',text:'โหมดทดสอบ admin: ทุกเครื่อง Period = Annual — ข้อมูลที่ส่งติดป้าย TEST-'+SESS.month+' ไม่ปนกับงานจริง'}));
     } else {
-      allMine=PLAN.filter(function(p){return p.month===SESS.month&&p.inspector===SESS.name;});
+      allMine=myPlanRows();
       mine=applySlicers(allMine);
     }
     if(!allMine) allMine=mine;
-    if(!allMine.length){list.appendChild(h('div',{class:'hint',text:'ไม่มีเครื่องที่มอบหมายให้ '+SESS.name+' ในเดือน '+SESS.month}));return;}
+    if(!allMine.length){list.appendChild(h('div',{class:'hint',text:'ไม่มีเครื่องที่มอบหมายให้ '+(isAdminName()?(SESS.view===VIEW_ALL?'ใครเลย':SESS.view):SESS.name)+' ในเดือน '+SESS.month}));return;}
     if(!mine.length){list.appendChild(h('div',{class:'hint',text:(FILTER_STATUS==='open'&&!FILTER_TYPE)?'ไม่มีงานที่ยังไม่เสร็จ — เลือก "ทั้งหมด" หรือ "เสร็จแล้ว" เพื่อดูงานอื่น':'ไม่มีงานตามตัวกรองที่เลือก'}));return;}
     mine.forEach(function(p){
       var m=MACHINES.filter(function(x){return x.machine===p.machine;})[0];
@@ -491,7 +482,8 @@
       var b=h('button',{type:'button',class:'prow'+(on?' on':'')},[
         h('div',null,[
           h('div',{class:'m'},[h('span',{text:'Type : '+((m&&m.type)||'-')+' / Control number : '}),h('b',{text:p.machine})]),
-          h('div',{class:'s',text:'Model : '+(m?m.model:'-')+' / Period : '+p.period+' / Job type : '+p.job})
+          h('div',{class:'s',text:'Model : '+(m?m.model:'-')+' / Period : '+p.period+' / Job type : '+p.job}),
+          (isAdminName()&&!isTest())?h('div',{class:'s',text:'ผู้รับผิดชอบ : '+p.inspector}):null
         ]),
         h('span',{class:'st '+st.c,text:st.t})
       ]);
@@ -524,12 +516,12 @@
     rows.forEach(function(r){dl.appendChild(h('dt',{text:r[0]}));dl.appendChild(h('dd',{text:String(r[1])}));});
     box.appendChild(dl);
   }
-  function setupIndex(){ setupName(); setupAdmin(); setupMonth(); renderPlan(); renderDetail(); updatePrep(); autoAdmin(); }
+  function setupIndex(){ setupName(); setupAdmin(); setupMonth(); renderPlan(); renderDetail(); updatePrep(); renderResume(); }
 
   function confirmIndex(){
     clearErr();
     var bad=false;
-    if(!SESS.name||(isAdminName()&&!ADMIN_OK)){$('gName').classList.add('err');bad=true;}
+    if(!SESS.name){$('gName').classList.add('err');bad=true;}
     if(!(SESS.machine&&SESS.period&&SESS.job&&SESS.model)){$('planBox').classList.add('err');bad=true;}
     if(bad){$('idxMsg').textContent='เลือกชื่อและเครื่องที่ได้รับมอบหมายให้ครบ';var e=document.querySelector('.err');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});return;}
 
@@ -559,6 +551,13 @@
       })
       .withFailureHandler(function(){toast('ดึงข้อมูลที่ส่งไว้ไม่ได้ — ใช้ข้อมูลในเครื่องแทน');finish();})
       .getProgress(key);
+  }
+  function renderResume(){      // งานที่เปิดค้างไว้: แสดงที่หน้า Home ให้กดทำต่อเอง (ไม่กระโดดเข้าไปเอง)
+    var box=$('resumeBox');
+    if(!(SESS.started&&SESS.machine&&SESS.key)){box.classList.add('hidden');return;}
+    var n=Object.keys(ANS).filter(function(k){return ANS[k]&&ANS[k].v&&!ANS[k].sent;}).length;
+    $('resumeTxt').textContent='งานที่เปิดค้างไว้: '+SESS.machine+' · '+SESS.period+' '+SESS.job+' · '+SESS.key.split('|')[0]+(n?' (ตอบแล้วยังไม่ส่ง '+n+' ข้อ)':'');
+    box.classList.remove('hidden');
   }
   function showIndex(){
     $('viewList').classList.add('hidden'); $('viewIndex').classList.remove('hidden');
@@ -857,7 +856,8 @@
   /* ---------- สรุป "ต้องเตรียม" หน้า Home ---------- */
   var PREP_TOKEN = 0;
   function myPlanRows(){
-    if(!SESS.name||isAdminName()) return [];
+    if(!SESS.name||isTest()) return [];
+    if(isAdminName()) return PLAN.filter(function(p){return p.month===SESS.month&&p.inspector.toLowerCase()!==ADMIN_NAME&&(SESS.view===VIEW_ALL||p.inspector===SESS.view);});
     return PLAN.filter(function(p){return p.month===SESS.month&&p.inspector===SESS.name;});
   }
   function updatePrep(){
@@ -1074,6 +1074,7 @@
   /* ================= init ================= */
   $('btnEdit').onclick=showIndex;
   $('btnConfirm').onclick=confirmIndex;
+  $('btnResume').onclick=function(){ if(SESS.started&&SESS.machine) showList(); };
   $('btnClear').onclick=function(){
     if(confirm('ล้างคำตอบที่ยังไม่ได้ส่งและข้อมูลเริ่มต้นทั้งหมด แล้วกลับหน้าแรก? (ข้อที่ส่งลง Google Sheet แล้วไม่หาย)')){
       var nm=SESS.name, mo=SESS.month;
@@ -1092,7 +1093,7 @@
       ITEMS=d.items; MACHINES=d.machines; PLAN=d.plan||[]; PROGRESS=d.progress||{};
       $('btnConfirm').disabled=false; $('btnConfirm').textContent='Confirm เริ่มตรวจ';
       setupIndex();
-      if(SESS.started && SESS.machine){ showList(); }
+      // ไม่กระโดดไปเครื่องล่าสุดเอง — อยู่หน้า Home และมีปุ่ม "ทำต่อเครื่องนี้" แทน
     })
     .withFailureHandler(function(err){
       $('btnConfirm').textContent='โหลดข้อมูลไม่สำเร็จ';
