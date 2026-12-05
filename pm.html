@@ -277,12 +277,12 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261205a"></script>
-<script src="store.js?v=20261205a"></script>
-<script src="api.js?v=20261205a"></script>
-<script src="session.js?v=20261205a"></script>
+<script src="config.js?v=20261205b"></script>
+<script src="store.js?v=20261205b"></script>
+<script src="api.js?v=20261205b"></script>
+<script src="session.js?v=20261205b"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261205a"></script>
+<script src="pm-shim.js?v=20261205b"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -1086,6 +1086,10 @@
   $('btnPartial').onclick=function(){startSend('partial');};
   $('btnSend').onclick=function(){startSend('full');};
 
+  window.addEventListener('pm:progress',function(e){     // ข้อมูลจากเซิร์ฟเวอร์มาถึง (หลังแสดงข้อมูลในเครื่องไปก่อน) -> อัปเดตสถานะงาน
+    PROGRESS=e.detail||{};
+    if(!$('viewIndex').classList.contains('hidden')&&MACHINES.length){ renderPlan(); updatePrep(); }
+  });
   load();
   $('btnConfirm').disabled=true; $('btnConfirm').textContent='กำลังโหลดข้อมูล...';
   google.script.run

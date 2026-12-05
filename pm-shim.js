@@ -191,6 +191,7 @@
           net.then(function (d) {
             var a = JSON.stringify([d.items, d.machines, d.plan]), b = JSON.stringify([cached.items, cached.machines, cached.plan]);
             if (a !== b) { newData = d; render(); }
+            try { window.dispatchEvent(new CustomEvent('pm:progress', { detail: withQueuedProgress(d).progress })); } catch (e) {}   // ความคืบหน้าล่าสุด อัปเดตทันที ไม่ต้องรอโหลดใหม่
             preload(d.items);
           }, function (er) { if (er && er.code !== 'OFFLINE' && er.code !== 'PIN') { loadErr = er.message || String(er); render(); } preload(cached.items); });
           setLoaded(cached.loadedAt);
