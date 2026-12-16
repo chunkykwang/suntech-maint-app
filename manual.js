@@ -8,6 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   if (!Session.require()) return;
+  if (window.Crumb) Crumb.set(['home', { t: '4. Machine manual' }]);
 
   var DB = null, OUTBOX = [], SEL = {}, TAB = 'alarm', ALARM = '', STEP_UNIT = '', IO_UNIT = '', IO_TYPE = '', VIEW = 'pick', syncing = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } }
@@ -78,7 +79,18 @@
     VIEW = v;
     ['pick', 'machine', 'form'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     $('mTabs').hidden = v !== 'machine';
-    $('hTitle').textContent = v === 'pick' ? 'Machine Manual' : (curModel() ? curModel().model : 'Machine Manual') + (v === 'form' ? ' · บันทึก alarm' : '');
+    $('hTitle').textContent = v === 'pick' ? '4. Machine manual' : (curModel() ? curModel().model : 'Machine manual') + (v === 'form' ? ' · บันทึก alarm' : '');
+    if (window.Crumb) {
+      var c = ['home'];
+      if (v === 'pick') c.push({ t: '4. Machine manual' });
+      else {
+        c.push({ t: '4. Machine manual', on: function () { SEL = { type: SEL.type, noAuto: 1 }; saveSel(); renderPickNoAuto(); } });
+        var mc = curMachine(), nm = (curModel() ? curModel().model : '') + (mc ? ' · ' + (mc.machine_no || mc.machine_id) : '');
+        if (v === 'form') { c.push({ t: nm || 'เครื่อง', on: function () { show('machine'); } }); c.push({ t: 'บันทึก alarm' }); }
+        else c.push({ t: nm || 'เครื่อง' });
+      }
+      Crumb.set(c);
+    }
     window.scrollTo(0, 0);
   }
   function renderPick() {

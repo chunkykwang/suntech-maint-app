@@ -53,6 +53,7 @@
 
   /* ---------- โหลดข้อมูล ---------- */
   function boot() {
+    if (window.Crumb) Crumb.set(['home', { t: '3. Stock Part system' }]);
     Promise.all([Store.get('parts.list'), Store.get('stock.photos')]).then(function (r) {
       if (r[0]) D = r[0];
       PHOTOS = r[1] || {};
@@ -656,7 +657,19 @@
   function show(v) {
     VIEW = v;
     ['home', 'list', 'reg', 'form'].forEach(function (x) { $('v-' + x).hidden = x !== v; });
-    $('title').textContent = v === 'home' ? 'Stock part system' : v === 'list' ? 'Part list' : 'Part registration';
+    $('title').textContent = v === 'home' ? '3. Stock Part system' : v === 'list' ? '3.1 Part list' : v === 'reg' ? '3.3 Part registration' : (F && F.part ? (F.part.id || '') + ' ' + (F.part.name || '') : 'Part');
+    if (window.Crumb) {
+      var c = ['home'];
+      if (v === 'home') c.push({ t: '3. Stock Part system' });
+      else {
+        c.push({ t: '3. Stock Part system', on: function () { show('home'); } });
+        var back = v === 'form' ? (R ? 'reg' : 'list') : v;
+        var nm = back === 'list' ? '3.1 Part list' : '3.3 Part registration';
+        if (v === 'form') { c.push({ t: nm, on: function () { show(back); } }); c.push({ t: (F && F.part && (F.part.id || F.part.name)) || (F && F.isNew ? 'Part ใหม่' : 'แก้ข้อมูล part') }); }
+        else c.push({ t: nm });
+      }
+      Crumb.set(c);
+    }
     showErr('');
     if (v === 'list') { if (!D) refreshList(); renderList(); }
     if (v === 'reg') { renderReg(); if (!R) refreshReg(); }

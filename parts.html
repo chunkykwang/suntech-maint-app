@@ -9,13 +9,13 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="stock.css?v=20261205b">
-<link rel="stylesheet" href="parts.css?v=20261205b">
+<link rel="stylesheet" href="stock.css?v=20261216a">
+<link rel="stylesheet" href="parts.css?v=20261216a">
 </head>
 <body>
 <header>
   <a class="back" href="./">&#8592; เมนูหลัก</a>
-  <div class="titlebar"><h1 id="title">Stock part system</h1></div>
+  <div class="titlebar"><h1 id="title">3. Stock Part system</h1></div>
   <div class="sync">
     <span id="net" class="pill" role="status" aria-live="polite">…</span>
     <span id="asof" style="opacity:.75"></span>
@@ -30,9 +30,10 @@
   <!-- เมนู -->
   <section id="v-home">
     <div class="tiles">
-      <button type="button" class="tile" data-go="list"><span class="ti">&#128269;</span><b>Part list</b><small>ดูรายการ part · ค้นหา · กรองตาม Group / เครื่อง</small></button>
-      <a class="tile" href="stock.html"><span class="ti">&#9638;</span><b>Stock counting</b><small>นับ stock รายเดือน แยก plant · ใช้ได้ตอนไม่มีเน็ต</small></a>
-      <button type="button" class="tile adm" data-go="reg" id="tReg"><span class="ti">&#128221;</span><b>Part registration <span id="lockIco" aria-hidden="true">&#128274;</span></b><small id="regSub">เฉพาะ admin</small><span class="cnt" id="waitCnt" hidden></span></button>
+      <button type="button" class="tile" data-go="list"><span class="ti">&#128269;</span><b>3.1 Part list</b><small>ดูรายการ part · ค้นหา · กรองตาม Group / เครื่อง</small></button>
+      <a class="tile" href="stock.html"><span class="ti">&#9638;</span><b>3.2 Stock counting</b><small>นับ stock รายเดือน แยก plant · ใช้ได้ตอนไม่มีเน็ต</small></a>
+      <button type="button" class="tile adm" data-go="reg" id="tReg"><span class="ti">&#128221;</span><b>3.3 Part registration <span id="lockIco" aria-hidden="true">&#128274;</span></b><small id="regSub">เฉพาะ admin</small><span class="cnt" id="waitCnt" hidden></span></button>
+      <a class="tile" href="partreq.html"><span class="ti">&#128230;</span><b>3.4 Part request</b><small>ขอ part ที่ต้องการ · รูป name plate + รูปตัวอย่าง part · ติดตามสถานะ</small></a>
     </div>
   </section>
 
@@ -161,12 +162,13 @@
   </form>
 </div>
 
-<script src="session.js?v=20261205b"></script>
+<script src="session.js?v=20261216a"></script>
+<script src="crumb.js?v=20261216a"></script>
 <script>Session.require();</script>
-<script src="config.js?v=20261205b"></script>
-<script src="store.js?v=20261205b"></script>
-<script src="api.js?v=20261205b"></script>
-<script src="parts.js?v=20261205b"></script>
+<script src="config.js?v=20261216a"></script>
+<script src="store.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
+<script src="parts.js?v=20261216a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

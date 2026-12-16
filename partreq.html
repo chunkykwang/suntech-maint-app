@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Part request · Suntech Maint</title>
+<meta name="theme-color" content="#0f2f2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="repair.css?v=20261216a">
+<link rel="stylesheet" href="upload.css?v=20261216a">
+<style>
+  a.tile{text-decoration:none}
+  #lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:90;display:grid;place-items:center;padding:12px;cursor:zoom-out}
+  #lb img{max-width:100%;max-height:100%;border-radius:8px}
+  .phgrp{border:1px dashed var(--ln);border-radius:10px;padding:12px;margin-bottom:12px}
+  .phgrp h3{margin:0 0 4px;font-size:15px}
+  .phgrp .ugrid{margin-top:10px}
+  .lrow{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+  .lrow b{font-size:15px}.lrow small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+  .st{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;margin-left:6px;background:var(--chip);color:var(--mu)}
+  .st.Requested{background:var(--warn-bg);color:var(--warn)}.st.Approved,.st.Ordered{background:#e3ecfb;color:#1d4ea8}
+  .st.Received{background:var(--ok-bg);color:var(--ok)}.st.Rejected{background:#fde8e6;color:#b42318}.st.wait{background:#fff4e5;color:#b45309}
+  .urg{color:var(--red);font-weight:700}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .seg button{border:1px solid var(--ln);background:var(--panel);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+  .seg button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+  .dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:15px;margin:0}
+  .dl dt{color:var(--mu)}.dl dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .thumbs img{width:110px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)}
+  .thumbs a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--ln);border-radius:8px;text-decoration:none;color:inherit;font-weight:700;font-size:14px}
+  .psearch{position:relative}
+  .pres{position:absolute;left:0;right:0;top:100%;z-index:15;background:var(--panel);border:1px solid var(--ln);border-radius:8px;max-height:280px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+  .pres button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:none;color:inherit;font:inherit;font-size:14px;padding:9px 12px;cursor:pointer}
+  .pres small{display:block;color:var(--mu);font-size:12px}
+  .linked{display:flex;gap:8px;align-items:center;background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:6px 10px;font-size:14px;margin-top:6px}
+  .linked button{border:0;background:none;color:inherit;font-size:20px;cursor:pointer;margin-left:auto}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="parts.html">&#8592; Stock part system</a>
+  <h1 id="hTitle">3.4 Part request</h1>
+  <div class="sync">
+    <span id="net" class="pill" role="status" aria-live="polite">…</span>
+    <span id="pending" class="pill wait" hidden></span>
+    <button id="bSync" type="button" hidden>ส่งตอนนี้</button>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="errbox" hidden></div>
+
+  <section id="v-menu">
+    <div class="tiles">
+      <button type="button" class="tile" data-go="form"><span class="ti">&#128221;</span><b>ขอ part ใหม่</b><small>กรอกข้อมูล part · ถ่ายรูป name plate และตัวอย่าง part · ใช้ได้ตอนไม่มีเน็ต</small></button>
+      <button type="button" class="tile" data-go="list"><span class="ti">&#128203;</span><b>รายการ Part request</b><small id="mList">ติดตามสถานะใบขอ</small></button>
+    </div>
+  </section>
+
+  <form id="v-form" novalidate hidden>
+    <section class="card">
+      <h2><span class="n">1</span>ข้อมูล part ที่ต้องการ</h2>
+      <div class="f"><label for="qFind">มีใน Part list อยู่แล้ว? <span class="opt">(ไม่บังคับ — ค้นหาแล้วเลือกเพื่อเติมข้อมูลให้)</span></label>
+        <div class="psearch"><input id="qFind" type="search" placeholder="ค้นหา: ชื่อ / Part ID / Model" autocomplete="off"><div class="pres" id="qRes" hidden></div></div>
+        <div class="linked" id="qLinked" hidden></div></div>
+      <div class="f"><label for="qName">ชื่อ part <span class="req">*</span></label><input id="qName" maxlength="200" placeholder="เช่น Bearing 6202-2RS, Solenoid valve 24VDC"><span class="err"></span></div>
+      <div class="row">
+        <div class="f"><label for="qModel">Model / Part no.</label><input id="qModel" maxlength="120" placeholder="ตามป้าย name plate"></div>
+        <div class="f"><label for="qBrand">Brand / Maker</label><input id="qBrand" maxlength="80"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="qQty">จำนวน <span class="req">*</span></label><input id="qQty" type="text" inputmode="decimal" autocomplete="off" value="1"><span class="err"></span></div>
+        <div class="f"><label for="qUnit">หน่วย</label><input id="qUnit" maxlength="20" placeholder="pcs / set / m" list="unitList"><datalist id="unitList"><option>pcs</option><option>set</option><option>ea</option><option>m</option><option>box</option><option>roll</option></datalist></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="qType">Machine type</label><select id="qType"><option value="">— ไม่ระบุ —</option></select></div>
+        <div class="f"><label for="qEq">หมายเลขเครื่อง</label><select id="qEq"><option value="">— ไม่ระบุ —</option></select></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="qUrg">ความเร่งด่วน</label><select id="qUrg"><option>ปกติ</option><option>ด่วน</option><option>ด่วนมาก (เครื่องหยุด)</option></select></div>
+        <div class="f"><label for="qNeed">ต้องการภายในวันที่ <span class="opt">(ไม่บังคับ)</span></label><input id="qNeed" type="date"></div>
+      </div>
+      <div class="f"><label for="qReason">เหตุผล / ใช้ทำอะไร <span class="req">*</span></label><textarea id="qReason" maxlength="2000" placeholder="เช่น เปลี่ยนแทนตัวเดิมที่เสียงดัง, เผื่อ stock ไว้ PM เดือนหน้า"></textarea><span class="err"></span></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">2</span>รูป</h2>
+      <div class="phgrp">
+        <h3>1) ป้าย name plate</h3>
+        <p class="note" style="margin:0">ถ่ายให้เห็นตัวหนังสือชัด · เพิ่มได้หลายรูป</p>
+        <div class="picbtns"><label class="btn" for="cPlate">ถ่ายรูป</label><label class="btn ghost" for="gPlate">เลือกจากคลัง</label></div>
+        <input id="cPlate" type="file" accept="image/*" capture="environment" hidden><input id="gPlate" type="file" accept="image/*" multiple hidden>
+        <div class="ugrid" id="gridPlate"></div>
+      </div>
+      <div class="phgrp">
+        <h3>2) ตัวอย่าง part</h3>
+        <p class="note" style="margin:0">รูปตัว part / จุดที่ติดตั้ง · เพิ่มได้หลายรูป</p>
+        <div class="picbtns"><label class="btn" for="cSample">ถ่ายรูป</label><label class="btn ghost" for="gSample">เลือกจากคลัง</label></div>
+        <input id="cSample" type="file" accept="image/*" capture="environment" hidden><input id="gSample" type="file" accept="image/*" multiple hidden>
+        <div class="ugrid" id="gridSample"></div>
+      </div>
+      <p class="note" id="phInfo"></p>
+    </section>
+
+    <div class="actions">
+      <small>ผู้ขอ: <b id="who"></b> · ไม่มีเน็ตก็ส่งได้ ระบบเก็บไว้แล้วส่งเอง</small>
+      <button type="submit" class="btn pri" id="bSend">ส่ง Part request</button>
+    </div>
+  </form>
+
+  <section id="v-list" hidden>
+    <div class="seg" id="segWho"></div>
+    <div class="seg" id="segSt"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="v-detail" hidden>
+    <div id="detail"></div>
+  </section>
+</main>
+
+<div id="lb" hidden><img id="lbImg" alt="รูปขยาย"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="pinwrap" id="pinWrap" hidden>
+  <form class="pinbox" id="pinForm">
+    <h2>ใส่ PIN ของเครื่อง</h2>
+    <p>ใส่ครั้งเดียว เครื่องจะจำไว้ (ขอ PIN จากหัวหน้างาน)</p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
+    <div class="pinerr" id="pinErr" role="alert"></div>
+    <button class="btn pri" type="submit" id="pinOk">ตกลง</button>
+  </form>
+</div>
+
+<script src="session.js?v=20261216a"></script>
+<script src="crumb.js?v=20261216a"></script>
+<script src="config.js?v=20261216a"></script>
+<script src="store.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
+<script src="partreq.js?v=20261216a"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

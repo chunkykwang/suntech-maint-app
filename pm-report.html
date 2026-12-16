@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PM report · Suntech Maint</title>
+<meta name="theme-color" content="#0f2f2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="repair.css?v=20261216a">
+<style>
+  main{max-width:1180px}
+  .flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+  .bar .sp{flex:1}
+  .bar .cnt{font-size:14px;color:var(--mu)}
+  .tw{overflow-x:auto;background:var(--panel);border:1px solid var(--ln);border-radius:12px}
+  table.t{width:100%;border-collapse:collapse;font-size:14px}
+  table.t th,table.t td{padding:9px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+  table.t th{position:sticky;top:0;background:var(--chip);font-size:13px;color:var(--mu);white-space:nowrap;cursor:pointer;user-select:none}
+  table.t th.nosort{cursor:default}
+  table.t tr:last-child td{border-bottom:0}
+  table.t td.ck,table.t th.ck{width:40px;text-align:center}
+  table.t input[type=checkbox]{width:20px;height:20px;min-height:0}
+  .mc{font-weight:700;white-space:nowrap}
+  .tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;background:var(--chip);color:var(--mu);margin:2px 4px 0 0}
+  .tag.np{background:var(--warn-bg);color:var(--warn)}
+  .tag.st{background:#fde8e6;color:#b42318}
+  .prog{display:flex;flex-direction:column;gap:3px;min-width:120px;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .prog .pb{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+  .prog .pb i{display:block;height:100%;background:var(--warn)}
+  .prog.done .pb i{background:var(--ok)}
+  .prog .pt{font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .prog.zero .pt{color:var(--mu);font-weight:600}
+  .mu{color:var(--mu)}
+  .dhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:10px;overflow:hidden;margin-bottom:12px}
+  .dhead div{background:var(--chip);padding:8px 12px;font-size:14px}.dhead span{display:block;font-size:12px;color:var(--mu)}.dhead b{overflow-wrap:anywhere}
+  .v{font-weight:700}.v.OK{color:var(--ok)}.v.NG{color:var(--red)}.v.NA{color:var(--mu)}
+  td.res{min-width:140px}
+  a.ph{font-weight:700;white-space:nowrap}
+  @media (max-width:700px){table.t{font-size:13px}table.t th,table.t td{padding:8px 6px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="pmhub.html">&#8592; PM</a>
+  <h1 id="hTitle">1.2 PM report</h1>
+  <div class="sync">
+    <span id="net" class="pill" role="status" aria-live="polite">…</span>
+    <span id="asof" style="opacity:.8"></span>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="errbox" hidden></div>
+
+  <section id="v-list">
+    <section class="card">
+      <div class="flt">
+        <div class="f"><label for="fMonth">เดือน PM</label><select id="fMonth"></select></div>
+        <div class="f"><label for="fCmms">เครื่องลงทะเบียน CMMS</label><select id="fCmms"><option value="">ทั้งหมด</option><option value="Y">ลงทะเบียนแล้ว</option><option value="N">ยังไม่ลงทะเบียน</option></select></div>
+        <div class="f"><label for="fType">Machine type</label><select id="fType"></select></div>
+        <div class="f"><label for="fSec">Section</label><select id="fSec"></select></div>
+        <div class="f"><label for="fMach">Machine number</label><input id="fMach" type="search" placeholder="พิมพ์บางส่วน เช่น SPCO-ST-0" autocomplete="off"></div>
+        <div class="f"><label for="fPlan">แสดง</label><select id="fPlan"><option value="plan">เฉพาะเครื่องที่มีแผน PM เดือนนี้</option><option value="">เครื่องทั้งหมด</option></select></div>
+      </div>
+    </section>
+    <div class="bar">
+      <span class="cnt" id="cnt"></span><span class="sp"></span>
+      <button type="button" class="btn ghost" id="bReload">โหลดใหม่</button>
+      <button type="button" class="btn pri" id="bExport" disabled>Export Excel</button>
+    </div>
+    <div class="tw">
+      <table class="t" id="tbl">
+        <thead><tr>
+          <th class="ck nosort"><input type="checkbox" id="ckAll" aria-label="เลือกทั้งหมด"></th>
+          <th data-s="section">Section</th><th data-s="type">Type</th><th data-s="machine">หมายเลขเครื่อง</th><th data-s="model">Series</th>
+          <th data-s="period">PM period</th><th data-s="who">ชื่อคนทำ PM</th><th data-s="pct">Progression</th>
+        </tr></thead>
+        <tbody id="tb"><tr><td colspan="8" class="empty">กำลังโหลด…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="v-detail" hidden>
+    <div class="bar"><button type="button" class="btn ghost" id="bBack">&#8592; กลับไปตาราง</button><span class="sp"></span><button type="button" class="btn pri" id="bExport1">Export Excel</button></div>
+    <div id="dBody"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="pinwrap" id="pinWrap" hidden>
+  <form class="pinbox" id="pinForm">
+    <h2>ใส่ PIN ของเครื่อง</h2>
+    <p>ใส่ครั้งเดียว เครื่องจะจำไว้ (ขอ PIN จากหัวหน้างาน)</p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
+    <div class="pinerr" id="pinErr" role="alert"></div>
+    <button class="btn pri" type="submit" id="pinOk">ตกลง</button>
+  </form>
+</div>
+
+<script src="session.js?v=20261216a"></script>
+<script src="crumb.js?v=20261216a"></script>
+<script src="config.js?v=20261216a"></script>
+<script src="store.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
+<script src="pm-report.js?v=20261216a"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

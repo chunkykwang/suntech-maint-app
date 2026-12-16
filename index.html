@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Suntech Maint">
-<link rel="stylesheet" href="app.css?v=20261205b">
+<link rel="stylesheet" href="app.css?v=20261216a">
 </head>
 <body>
 <header>
@@ -44,34 +44,29 @@
 
   <!-- เมนู -->
   <div id="v-menu" class="menu" hidden>
-    <a class="card" style="--c:var(--pm)" href="pm.html">
+    <a class="card" style="--c:var(--pm)" href="pmhub.html">
       <div class="ico" aria-hidden="true">&#10003;</div>
-      <div><p class="t">PM checklist</p><p class="d">ตรวจเช็คเครื่องตามแผนรายเดือน · รูปและรายการตรวจเก็บในเครื่อง ใช้ได้ตอนไม่มีเน็ต</p></div>
-      <span class="badge" style="border-color:var(--ok);color:var(--ok)">ทดลอง</span>
-    </a>
-    <a class="card" style="--c:var(--pump)" href="pump.html">
-      <div class="ico" aria-hidden="true">&#9881;</div>
-      <div><p class="t">Vacuum pump monitor</p><p class="d">สถานะ pump ตาม S/N และประวัติการซ่อม · ดูได้ตอนไม่มีเน็ต</p></div>
+      <div><p class="t">1. Preventive Maintenance (PM)</p><p class="d">1.1 PM checklist form · 1.2 PM report</p></div>
       <span class="badge" style="border-color:var(--ok);color:var(--ok)">ทดลอง</span>
     </a>
     <a class="card" style="--c:#c8231a" href="repair.html">
       <div class="ico" aria-hidden="true">&#128295;</div>
-      <div><p class="t">แจ้งซ่อม</p><p class="d">ทำรายงานแจ้งซ่อม บันทึกลง Drive และส่งข้อความ LINE · ใช้ได้ตอนไม่มีเน็ต</p></div>
+      <div><p class="t">2. แจ้งซ่อม (BMM)</p><p class="d">ใบแจ้งซ่อมใหม่ · งานรอปิด · ใบที่ส่งแล้ว · ใช้ได้ตอนไม่มีเน็ต</p></div>
       <span class="badge" style="border-color:var(--ok);color:var(--ok)">ทดลอง</span>
     </a>
     <a class="card" style="--c:var(--stock)" href="parts.html">
       <div class="ico" aria-hidden="true">&#9638;</div>
-      <div><p class="t">Stock part system</p><p class="d">Part list · นับ stock แยก plant · Part registration (admin)</p></div>
+      <div><p class="t">3. Stock Part system</p><p class="d">Part list · นับ stock · Part registration · Part request</p></div>
       <span class="badge" style="border-color:var(--ok);color:var(--ok)">ทดลอง</span>
     </a>
     <a class="card" style="--c:#8a4b2a" href="manual.html">
       <div class="ico" aria-hidden="true">&#128214;</div>
-      <div><p class="t">Machine Manual</p><p class="d">วิธีแก้ alarm ตาม code · I/O · cycle step · บันทึก alarm</p></div>
+      <div><p class="t">4. Machine manual</p><p class="d">วิธีแก้ alarm ตาม code · I/O · cycle step · บันทึก alarm</p></div>
       <span class="badge" style="border-color:var(--ok);color:var(--ok)">ทดลอง</span>
     </a>
     <a class="card" style="--c:#5b5f97" href="other.html">
       <div class="ico" aria-hidden="true">&#8943;</div>
-      <div><p class="t">Other</p><p class="d">Report : Overhaul Vacuum pump KRF15A</p></div>
+      <div><p class="t">5. Other</p><p class="d">Overhaul pump · Piping diagram · Upload picture · Vacuum pump monitor</p></div>
       <span class="badge" style="border-color:var(--ok);color:var(--ok)">ทดลอง</span>
     </a>
     <div id="install" class="install" hidden></div>
@@ -92,10 +87,10 @@
   <span id="ver">version …</span>
 </footer>
 
-<script src="config.js?v=20261205b"></script>
-<script src="store.js?v=20261205b"></script>
-<script src="api.js?v=20261205b"></script>
-<script src="session.js?v=20261205b"></script>
-<script src="app.js?v=20261205b"></script>
+<script src="config.js?v=20261216a"></script>
+<script src="store.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
+<script src="session.js?v=20261216a"></script>
+<script src="app.js?v=20261216a"></script>
 </body>
 </html>

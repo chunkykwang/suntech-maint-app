@@ -9,24 +9,27 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="repair.css?v=20261205b">
-<link rel="stylesheet" href="overhaul.css?v=20261205b">
+<link rel="stylesheet" href="repair.css?v=20261216a">
+<link rel="stylesheet" href="overhaul.css?v=20261216a">
 </head>
 <body>
 <header>
   <a class="back" href="./">&#8592; เมนูหลัก</a>
-  <h1>Other</h1>
+  <h1>5. Other</h1>
   <div class="sync"><span id="net" class="pill" role="status" aria-live="polite">…</span></div>
 </header>
 <main>
   <div class="tiles">
-    <a class="tile" href="overhaul.html"><span class="ti">&#9881;</span><b>Report : Overhaul Vacuum pump KRF15A</b><small>หน้าแนะนำ · ลง report พร้อมรูปและผล Blank-off · ใช้ได้ตอนไม่มีเน็ต</small></a>
-    <a class="tile" href="piping.html"><span class="ti">&#128736;</span><b>Piping Diagram Builder</b><small>วาด P&amp;ID · สัญลักษณ์ ISA-5.1 · BOM · บันทึกแบบไว้ใน Drive</small></a>
-    <a class="tile" href="upload.html"><span class="ti">&#128247;</span><b>UPLOAD PICTURE</b><small>อัปโหลดหลายรูปเข้า Drive · โฟลเดอร์ YYYYMMDD_Title_User · ย่อรูป 50–60 KB</small></a>
+    <a class="tile" href="overhaul.html"><span class="ti">&#9881;</span><b>5.1 Report : Overhaul Vacuum pump KRF15A</b><small>หน้าแนะนำ · ลง report พร้อมรูปและผล Blank-off · ใช้ได้ตอนไม่มีเน็ต</small></a>
+    <a class="tile" href="piping.html"><span class="ti">&#128736;</span><b>5.2 Piping Diagram Builder</b><small>วาด P&amp;ID · สัญลักษณ์ ISA-5.1 · BOM · บันทึกแบบไว้ใน Drive</small></a>
+    <a class="tile" href="upload.html"><span class="ti">&#128247;</span><b>5.3 UPLOAD PICTURE</b><small>อัปโหลดหลายรูปเข้า Drive · โฟลเดอร์ YYYYMMDD_Title_User · ย่อรูป 50–60 KB</small></a>
+    <a class="tile" href="pump.html"><span class="ti">&#9881;</span><b>5.4 Vacuum pump monitor</b><small>สถานะ pump ตาม S/N และประวัติการซ่อม · ดูได้ตอนไม่มีเน็ต</small></a>
   </div>
 </main>
-<script src="session.js?v=20261205b"></script>
+<script src="session.js?v=20261216a"></script>
+<script src="crumb.js?v=20261216a"></script>
 <script>
+  Crumb.set(['home', { t: '5. Other' }]);
   Session.require();
   (function () {
     var n = document.getElementById('net');

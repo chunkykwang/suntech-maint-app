@@ -9,12 +9,12 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="repair.css?v=20261205b">
+<link rel="stylesheet" href="repair.css?v=20261216a">
 </head>
 <body>
 <header>
   <a class="back" href="./">&#8592; เมนูหลัก</a>
-  <h1>แจ้งซ่อม</h1>
+  <h1>2. แจ้งซ่อม (BMM)</h1>
   <div class="sync">
     <span id="net" class="pill" role="status" aria-live="polite">…</span>
     <span id="pending" class="pill wait" hidden></span>
@@ -30,11 +30,11 @@
   <!-- เมนู -->
   <section id="v-menu" hidden>
     <div class="tiles">
-      <button type="button" class="tile" data-go="new"><span class="ti">&#128221;</span><b>ใบแจ้งซ่อมใหม่</b><small>กรอกเองทั้งใบ</small></button>
-      <button type="button" class="tile" data-go="jobs"><span class="ti">&#9203;</span><b>งานรอปิด</b><small id="jobsSub">งานที่ admin จ่ายให้</small><span class="cnt" id="jobsCnt" hidden></span></button>
-      <button type="button" class="tile" data-go="list"><span class="ti">&#128228;</span><b>ใบแจ้งซ่อมที่ส่งแล้ว</b><small>ทุกใบของทุกคน · กรองวันที่ / เครื่อง · ข้อความ LINE</small></button>
-      <button type="button" class="tile adm" data-go="assign" id="tAssign" hidden><span class="ti">&#128203;</span><b>จ่ายงาน</b><small>เฉพาะ admin</small></button>
-      <button type="button" class="tile adm" data-go="choices" id="tChoices" hidden><span class="ti">&#9881;</span><b>ตั้งค่า choice</b><small>Cause / Reason / Solution · เฉพาะ admin</small></button>
+      <button type="button" class="tile" data-go="new"><span class="ti">&#128221;</span><b>2.1 ใบแจ้งซ่อมใหม่</b><small>กรอกเองทั้งใบ</small></button>
+      <button type="button" class="tile" data-go="jobs"><span class="ti">&#9203;</span><b>2.2 งานรอปิด</b><small id="jobsSub">งานที่ admin จ่ายให้</small><span class="cnt" id="jobsCnt" hidden></span></button>
+      <button type="button" class="tile" data-go="list"><span class="ti">&#128228;</span><b>2.3 ใบแจ้งซ่อมที่ส่งแล้ว</b><small>ทุกใบของทุกคน · กรองวันที่ / เครื่อง · ข้อความ LINE</small></button>
+      <button type="button" class="tile adm" data-go="assign" id="tAssign" hidden><span class="ti">&#128203;</span><b>2.4 จ่ายงาน</b><small>เฉพาะ admin</small></button>
+      <button type="button" class="tile adm" data-go="choices" id="tChoices" hidden><span class="ti">&#9881;</span><b>2.5 ตั้งค่า choice</b><small>Cause / Reason / Solution · เฉพาะ admin</small></button>
     </div>
   </section>
 
@@ -92,6 +92,11 @@
           <input id="p1c" type="file" accept="image/*" capture="environment" hidden><input id="p1g" type="file" accept="image/*" hidden></div></div>
       <div class="f"><label for="reason">Reason <span class="req">*</span></label><textarea id="reason" required placeholder="สาเหตุที่ทำให้เกิดปัญหา"></textarea><span class="err"></span></div>
       <div class="f"><label for="sol">Solution <span class="req">*</span></label><textarea id="sol" required placeholder="วิธีแก้ไขที่ทำ / อะไหล่ที่เปลี่ยน"></textarea><span class="err"></span></div>
+      <div class="f" id="partsF"><label for="pQ">อะไหล่ที่ใช้ <span class="opt">(ไม่บังคับ · ยังไม่ตัด stock)</span></label>
+        <div class="pused" id="pUsed"></div>
+        <div class="psearch"><input id="pQ" type="search" placeholder="ค้นหา part: ชื่อ / Part ID / Model / Brand" autocomplete="off"><div class="pres" id="pRes" hidden></div></div>
+        <div class="picbtns" style="margin-top:8px"><button type="button" class="btn ghost" id="pOther">+ Other (part ที่ยังไม่มีในระบบ)</button></div>
+        <span class="note" id="pNote"></span></div>
       <div class="f"><label>Picture of solution <span class="opt">(ไม่บังคับ)</span></label>
         <div class="pic"><div class="ph" id="pv2">ยังไม่มีรูป</div>
           <div class="picbtns"><label class="btn ghost" for="p2c">ถ่ายรูป</label><label class="btn ghost" for="p2g">เลือกจากคลัง</label><button type="button" class="btn ghost" id="x2" hidden>ลบรูป</button></div>
@@ -187,11 +192,12 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="lightbox" id="lb" hidden><img id="lbImg" alt="รูปตัวอย่างหน้างาน"><button type="button" class="btn" id="lbX">ปิด</button></div>
 
-<script src="config.js?v=20261205b"></script>
-<script src="store.js?v=20261205b"></script>
-<script src="session.js?v=20261205b"></script>
-<script src="api.js?v=20261205b"></script>
-<script src="repair.js?v=20261205b"></script>
+<script src="config.js?v=20261216a"></script>
+<script src="store.js?v=20261216a"></script>
+<script src="session.js?v=20261216a"></script>
+<script src="crumb.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
+<script src="repair.js?v=20261216a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

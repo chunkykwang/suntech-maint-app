@@ -67,6 +67,7 @@
 
   /* ---------- โหลดข้อมูล ---------- */
   function boot() {
+    if (window.Crumb) Crumb.set(['home', { t: '2. แจ้งซ่อม (BMM)' }]);
     Promise.all([Store.get('repair.init'), Store.get('repair.outbox'), Store.get('repair.sent'), Store.get('repair.jobs')]).then(function (r) {
       OUTBOX = r[1] || []; SENT = r[2] || []; JOBS = r[3] || [];
       Store.get('repair.all').then(function (a) { if (a && a.rows) { ALL = a.rows; ALL_AT = a.at || ''; ALL_RANGE = a.range || ''; } }).catch(function () {});
@@ -74,6 +75,7 @@
       try { URLQ = new URLSearchParams(location.search); } catch (_) { URLQ = null; }
       var hm = location.hash.match(/^#r=([\w-]+)/); if (hm) PENDING_R = hm[1];
       if (r[0]) use(r[0]);
+      if (!navigator.onLine) loadParts();
       paint();
       var go = function () { refresh(); sync(); };
       if (!Api.ready()) { if (!M) fail('ยังไม่ได้ตั้งลิงก์ API (config.js)'); return; }
@@ -85,6 +87,7 @@
   function fail(m) { $('loading').hidden = true; $('error').hidden = false; $('error').textContent = m; }
   function refresh() {
     if (!navigator.onLine || !Api.ready()) return;
+    loadParts();
     call('repair.init').then(function (d) { Store.set('repair.init', d); use(d); }, function (er) { if (!M) fail('โหลดข้อมูลไม่ได้: ' + er.message); });
     call('manual.init', {}, 60000).then(function (d) { MAN = d; Store.set('manual.db', d).catch(function () {}); if (MAN_CUR !== null) paintAlm(); if (VIEW === 'detail') renderDetail(); }, function () {});
     refreshJobs();
@@ -460,6 +463,67 @@
   }
   function prefetchRefs() { myJobs().forEach(function (j) { (j.refs || []).forEach(function (id) { if (!/^data:/.test(id)) Store.get('repair.ref:' + id).then(function (d) { if (!d) fetchRef(id); }); }); }); }
 
+  /* ---------- อะไหล่ที่ใช้ (เลือกจาก Part list หรือ Other พิมพ์เอง) — ยังไม่ตัด stock ---------- */
+  var PL = null, USED = [];
+  function loadParts(force) {
+    return Store.get('parts.list').then(function (d) {
+      if (d && d.parts) PL = d.parts;
+      var old = !d || !d.loadedAt || (Date.now() - new Date(String(d.loadedAt).replace(' ', 'T')).getTime() > 6 * 3600e3);
+      if ((force || old || !PL) && navigator.onLine && Api.ready() && Api.pin())
+        return call('part.list', {}, 60000).then(function (x) { PL = x.parts || []; Store.set('parts.list', x).catch(function () {}); }, function () {});
+    }).catch(function () {}).then(function () { $('pNote').textContent = PL ? 'Part list ' + PL.length + ' รายการ' + (navigator.onLine ? '' : ' (ข้อมูลในเครื่อง)') : 'ยังไม่มี Part list ในเครื่อง — ต่อเน็ตแล้วลองใหม่ หรือใช้ Other'; });
+  }
+  function curMach() { return M ? M.machines.filter(function (x) { return x.eq === $('eq').value; })[0] : null; }
+  function partLabel(p) { return [p.name, p.model].filter(Boolean).join(' · '); }
+  function fits(p, m) {
+    if (!m) return 0;
+    var t = (p.types || []).map(function (x) { return String(x).toLowerCase(); }), md = (p.models || []).map(function (x) { return String(x).toLowerCase(); });
+    return (md.indexOf(String(m.model || '').toLowerCase()) >= 0 ? 2 : 0) + (t.indexOf(String(m.type || '').toLowerCase()) >= 0 ? 1 : 0);
+  }
+  function searchParts() {
+    var q = $('pQ').value.trim().toLowerCase(), box = $('pRes');
+    if (!q || !PL) { box.hidden = true; return; }
+    var words = q.split(/\s+/), m = curMach();
+    var hits = PL.filter(function (p) {
+      var hay = [p.id, p.name, p.model, p.desc, p.brand, p.cmms].join(' ').toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).map(function (p) { return { p: p, f: fits(p, m) }; }).sort(function (a, b) { return b.f - a.f || String(a.p.name).localeCompare(String(b.p.name)); }).slice(0, 30);
+    box.innerHTML = hits.length ? hits.map(function (h, i) {
+      return '<button type="button" data-i="' + i + '"><b>' + esc(h.p.id) + '</b> ' + esc(partLabel(h.p)) + (h.f ? ' <span class="fit">· ใช้กับเครื่องนี้</span>' : '') +
+        '<small>' + esc([h.p.brand, h.p.desc, h.p.unit].filter(Boolean).join(' · ')) + '</small></button>';
+    }).join('') : '<button type="button" data-other="1">ไม่พบ "' + esc($('pQ').value.trim()) + '" — เพิ่มเป็น Other</button>';
+    box.hidden = false;
+    box.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { addPart(hits[+b.dataset.i].p); }; });
+    var o = box.querySelector('[data-other]'); if (o) o.onclick = function () { addOther($('pQ').value.trim()); };
+  }
+  function addPart(p) {
+    var hit = USED.filter(function (u) { return u.id === p.id; })[0];
+    if (hit) hit.qty = (Number(hit.qty) || 0) + 1;
+    else USED.push({ id: p.id, name: partLabel(p), unit: p.unit || '', qty: 1 });
+    $('pQ').value = ''; $('pRes').hidden = true; renderUsed();
+  }
+  function addOther(name) { USED.push({ id: '', name: name || '', unit: '', qty: 1, other: true }); $('pQ').value = ''; $('pRes').hidden = true; renderUsed(); var ins = $('pUsed').querySelectorAll('[data-on]'); if (ins.length && !name) ins[ins.length - 1].focus(); }
+  function renderUsed() {
+    $('pUsed').innerHTML = USED.map(function (u, i) {
+      return '<div class="prow2"><div class="pn">' + (u.other ? '<input data-on="' + i + '" value="' + esc(u.name) + '" placeholder="Other: พิมพ์ชื่อ part" aria-label="ชื่อ part (Other)">'
+        : esc(u.name) + '<small>' + esc(u.id) + (u.unit ? ' · หน่วย ' + esc(u.unit) : '') + '</small>') + '</div>' +
+        '<input type="text" inputmode="decimal" autocomplete="off" data-q="' + i + '" value="' + esc(u.qty) + '" aria-label="จำนวน">' +
+        '<button type="button" class="px" data-x="' + i + '" aria-label="ลบ">&times;</button></div>';
+    }).join('');
+    $('pUsed').querySelectorAll('[data-on]').forEach(function (inp) { inp.oninput = function () { USED[+inp.dataset.on].name = inp.value; }; });
+    $('pUsed').querySelectorAll('[data-q]').forEach(function (inp) { inp.oninput = function () { USED[+inp.dataset.q].qty = inp.value; }; });
+    $('pUsed').querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { USED.splice(+b.dataset.x, 1); renderUsed(); }; });
+  }
+  function usedParts() {
+    return USED.map(function (u) { return { id: u.id || '', name: String(u.name || '').trim(), qty: Number(u.qty) || 0, unit: u.unit || '', other: !u.id }; })
+      .filter(function (u) { return u.name; });
+  }
+  function partsTxt(list) { return (list || []).map(function (u) { return (u.id ? u.id + ' ' : 'Other: ') + u.name + ' ×' + u.qty + (u.unit ? ' ' + u.unit : ''); }).join('; '); }
+  $('pQ').addEventListener('input', searchParts);
+  $('pQ').addEventListener('focus', function () { if (!PL) loadParts(true); searchParts(); });
+  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.psearch')) $('pRes').hidden = true; });
+  $('pOther').onclick = function () { addOther(''); };
+
   [['p1', 'pv1', 'x1'], ['p2', 'pv2', 'x2']].forEach(function (a) {
     var k = a[0], pv = a[1], x = a[2];
     [k + 'c', k + 'g'].forEach(function (inp) {
@@ -488,6 +552,11 @@
     if (MODE !== 'assign') {
       if ($('sec').value === OTHER) { var el = $('secOther'), bad = !el.value.trim(); setErr(el, bad ? 'กรุณาระบุ Sector' : ''); if (bad && !first) first = el; }
       if (!first && mins() === 0) { setErr($('t2'), 'เวลาเริ่มกับเวลาเสร็จต้องไม่เท่ากัน'); first = $('t2'); }
+      if (!first) USED.forEach(function (u, i) {
+        if (first) return;
+        if (u.other && !String(u.name || '').trim()) { first = $('pUsed').querySelector('[data-on="' + i + '"]'); toast('ใส่ชื่อ part (Other) หรือกด × ลบแถว'); }
+        else if (!(Number(u.qty) > 0)) { first = $('pUsed').querySelector('[data-q="' + i + '"]'); toast('จำนวน part ต้องมากกว่า 0'); }
+      });
     }
     if (first) { first.focus(); first.scrollIntoView({ block: 'center' }); }
     return !first;
@@ -502,7 +571,7 @@
       type: m.type, eq: m.eq, desc: m.desc, site: m.site, model: m.model, sn: m.sn,
       pb: $('pb').value.trim(), sec: $('sec').value === OTHER ? $('secOther').value.trim() : $('sec').value,
       cause: $('cause').value.trim(), reason: $('reason').value.trim(), sol: $('sol').value.trim(),
-      p1: photos.p1 || '', p2: photos.p2 || '', jobId: JOB ? JOB.jobId : ''
+      p1: photos.p1 || '', p2: photos.p2 || '', jobId: JOB ? JOB.jobId : '', parts: usedParts()
     };
   }
   function collectAssign() {
@@ -518,7 +587,7 @@
     var d = r.date.split('-');
     return ['[แจ้งซ่อม] ' + r.id].concat(r.jobId ? ['งาน: ' + r.jobId] : [], ['ช่าง: ' + r.tech, 'วันที่: ' + d[2] + '/' + d[1] + '/' + d[0] + '  เวลา ' + r.t1 + ' - ' + r.t2,
       'Downtime: ' + r.hr + ' ชม. (' + r.mins + ' นาที)', '', 'เครื่อง: ' + r.eq, r.desc, 'Model ' + r.model + (r.sn ? ' | S/N ' + r.sn : ''), '',
-      'ปัญหาที่ได้รับแจ้ง: ' + r.pb].concat(r.almTxt ? ['Alarm: ' + r.almTxt] : [], ['Sector: ' + r.sec, 'Cause: ' + r.cause, 'Reason: ' + r.reason, 'Solution: ' + r.sol]))
+      'ปัญหาที่ได้รับแจ้ง: ' + r.pb].concat(r.almTxt ? ['Alarm: ' + r.almTxt] : [], ['Sector: ' + r.sec, 'Cause: ' + r.cause, 'Reason: ' + r.reason, 'Solution: ' + r.sol], (r.parts && r.parts.length) ? ['อะไหล่ที่ใช้: ' + partsTxt(r.parts)] : r.partsTxt ? ['อะไหล่ที่ใช้: ' + r.partsTxt] : []))
       .concat(links && links.p1 ? ['รูปปัญหา: ' + links.p1] : [], links && links.p2 ? ['รูปหลังแก้ไข: ' + links.p2] : []).join('\n');
   }
   function assignText(j) {
@@ -557,6 +626,7 @@
     CF.forEach(function (f) { if ($(f + 'Sel')) { $(f + 'Sel').value = ''; $(f + 'Note').value = ''; } });
     ['x1', 'x2'].forEach(function (i) { if (!$(i).hidden) $(i).click(); });
     REFS = []; paintRefs();
+    USED = []; renderUsed(); $('pQ').value = ''; $('pRes').hidden = true;
     $('mtype').value = ''; onType();
     document.querySelectorAll('[aria-invalid]').forEach(function (el) { setErr(el, ''); });
     showDown();
@@ -630,7 +700,7 @@
   var COLS = { 'Report ID': 'id', 'Submitted at': 'sub', 'Technician': 'tech', 'Date': 'date', 'Start time': 't1', 'Finish time': 't2',
     'Downtime (hr)': 'hr', 'Machine type': 'type', 'Equipment No.': 'eq', 'Description': 'desc', 'Site': 'site', 'Model': 'model',
     'Serial no.': 'sn', 'Problem reported': 'pb', 'Sector': 'sec', 'Cause of problem': 'cause', 'Reason': 'reason', 'Solution': 'sol',
-    'Submit ID': 'submitId', 'Job ID': 'jobId' };
+    'Submit ID': 'submitId', 'Job ID': 'jobId', 'Parts used': 'partsTxt' };
   function fromServer(o) {
     var r = {};
     Object.keys(COLS).forEach(function (h) { r[COLS[h]] = o[h] == null ? '' : String(o[h]); });
@@ -764,6 +834,7 @@
         val('Sector (ส่วนของเครื่อง)', r.sec) + val('Cause of problem', r.cause) +
         picBox('Picture of problem', L.p1, q.p1, r.hasP1) +
         val('Reason', r.reason) + val('Solution', r.sol) +
+        ((r.parts && r.parts.length) || r.partsTxt ? val('อะไหล่ที่ใช้', (r.parts && r.parts.length) ? partsTxt(r.parts) : r.partsTxt) : '') +
         picBox('Picture of solution', L.p2, q.p2, r.hasP2) + '</section>';
     }
     html += '<section class="card"><h2>ข้อความสำหรับ LINE</h2><div class="lbox"><textarea id="dText" readonly aria-label="ข้อความสำหรับ LINE">' + esc(s.text) + '</textarea></div><div class="acts">' +
@@ -852,8 +923,24 @@
     if (v === 'share') renderShare();
     if (v === 'choices') renderChoices();
     if (v === 'jobs') { renderJobs(); refreshJobs(); }
-    paint();
+    paint(); crumbs();
     window.scrollTo(0, 0);
+  }
+  /* แถบ path: เมนูหลัก / 2. แจ้งซ่อม (BMM) / 2.3 ใบแจ้งซ่อมที่ส่งแล้ว / RR-… */
+  var SUBNAME = { form: '2.1 ใบแจ้งซ่อมใหม่', share: '2.1 ใบแจ้งซ่อมใหม่', jobs: '2.2 งานรอปิด', list: '2.3 ใบแจ้งซ่อมที่ส่งแล้ว', detail: '2.3 ใบแจ้งซ่อมที่ส่งแล้ว', choices: '2.5 ตั้งค่า choice' };
+  function crumbs() {
+    if (!window.Crumb) return;
+    var c = ['home'], v = VIEW;
+    if (v === 'menu' || !v) { c.push({ t: '2. แจ้งซ่อม (BMM)' }); return Crumb.set(c); }
+    c.push({ t: '2. แจ้งซ่อม (BMM)', on: function () { show('menu'); } });
+    var name = SUBNAME[v] || '';
+    if (v === 'form' && MODE === 'assign') name = '2.4 จ่ายงาน';
+    if (v === 'form' && MODE === 'close') name = '2.2 งานรอปิด';
+    var back = { form: 'jobs', detail: 'list' }[v];
+    var leaf = v === 'detail' ? (($('dTitle') && $('dTitle').textContent) || '') : v === 'share' ? 'ส่งแล้ว · ข้อความ LINE' : (v === 'form' && MODE === 'close' && JOB) ? 'ปิดงาน ' + JOB.jobId : '';
+    if (leaf) { c.push({ t: name, on: function () { if (v === 'share') openForm('new'); else show(back); } }); c.push({ t: leaf }); }
+    else c.push({ t: name });
+    Crumb.set(c);
   }
 
   boot();

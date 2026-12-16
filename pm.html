@@ -154,6 +154,7 @@
     padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px}
   .pmbar a{color:#cfe0f5;text-decoration:none;font-size:13px;margin-right:4px}
   .pmbar .sp{flex:1}
+  .pmbar .crumb{margin:0 6px 0 0;font-size:12.5px}
   .pmpill{border:0;border-radius:999px;padding:3px 10px;font:inherit;font-weight:700;background:#e3f6ea;color:#1f7a45}
   .pmpill.off{background:#fde8e6;color:#b42318}
   .pmpill.wait{background:#fff4e5;color:#b45309}
@@ -174,7 +175,7 @@
 </head>
 <body>
 <div class="pmbar">
-  <a href="./">&larr; เมนู</a>
+  <nav id="crumb"></nav>
   <span class="pmpill" id="pmNet">…</span>
   <button type="button" class="pmpill wait" id="pmQueue" hidden></button>
   <button type="button" class="pmpill" id="pmImg" hidden></button>
@@ -207,7 +208,7 @@
 <div id="viewIndex">
   <div id="loadErr" class="errs hidden" style="max-width:560px;margin:0 auto 12px"></div>
   <div class="form">
-    <h2>PM Checklist</h2>
+    <h2>1.1 PM checklist form</h2>
     <div id="resumeBox" class="hidden" style="background:#fff4e5;border-radius:10px;padding:10px 12px;margin:0 0 12px">
       <div id="resumeTxt" style="font-weight:600;margin-bottom:8px"></div>
       <button id="btnResume" type="button">ทำต่อเครื่องนี้</button></div>
@@ -277,12 +278,13 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261205b"></script>
-<script src="store.js?v=20261205b"></script>
-<script src="api.js?v=20261205b"></script>
-<script src="session.js?v=20261205b"></script>
+<script src="config.js?v=20261216a"></script>
+<script src="store.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
+<script src="crumb.js?v=20261216a"></script>
+<script src="session.js?v=20261216a"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261205b"></script>
+<script src="pm-shim.js?v=20261216a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -559,11 +561,20 @@
     $('resumeTxt').textContent='งานที่เปิดค้างไว้: '+SESS.machine+' · '+SESS.period+' '+SESS.job+' · '+SESS.key.split('|')[0]+(n?' (ตอบแล้วยังไม่ส่ง '+n+' ข้อ)':'');
     box.classList.remove('hidden');
   }
+  function crumbs(list){
+    if(!window.Crumb) return;
+    var c=['home','pm'];
+    if(list) c.push({t:'1.1 PM checklist form',on:showIndex},{t:SESS.machine+' · '+SESS.period+' '+SESS.job});
+    else c.push({t:'1.1 PM checklist form'});
+    Crumb.set(c);
+  }
   function showIndex(){
+    crumbs(false);
     $('viewList').classList.add('hidden'); $('viewIndex').classList.remove('hidden');
     setupIndex(); window.scrollTo(0,0);
   }
   function showList(){
+    crumbs(true);
     $('viewIndex').classList.add('hidden'); $('viewList').classList.remove('hidden');
     $('summary').textContent=SESS.name+' | '+monthKey()+' | '+SESS.dept+' | '+SESS.machine+' ('+SESS.model+') | '+SESS.period+' | '+SESS.job;
     render(); window.scrollTo(0,0);
@@ -1090,7 +1101,7 @@
     PROGRESS=e.detail||{};
     if(!$('viewIndex').classList.contains('hidden')&&MACHINES.length){ renderPlan(); updatePrep(); }
   });
-  load();
+  load(); crumbs(false);
   $('btnConfirm').disabled=true; $('btnConfirm').textContent='กำลังโหลดข้อมูล...';
   google.script.run
     .withSuccessHandler(function(d){

@@ -75,7 +75,7 @@
     TAB = t; try { localStorage.setItem('oh_tab', t); } catch (_) {}
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
     $('v-guide').hidden = t !== 'guide'; $('v-report').hidden = t !== 'report';
-    if (t === 'report') sub(SUB === 'detail' && !DET ? 'menu' : SUB); else window.scrollTo(0, 0);
+    if (t === 'report') sub(SUB === 'detail' && !DET ? 'menu' : SUB); else { crumbs(); window.scrollTo(0, 0); }
   }
 
   /* ---------- เมนูย่อยของ report: menu / form / hist / detail ---------- */
@@ -85,7 +85,19 @@
     if (v === 'menu') paintMenu();
     if (v === 'hist') { renderHist(); loadHist(); }
     if (v === 'detail') renderDetail();
+    crumbs();
     window.scrollTo(0, 0);
+  }
+  /* แถบ path: เมนูหลัก / 5. Other / 5.1 Report Overhaul / ประวัติ / OH-… */
+  function crumbs() {
+    if (!window.Crumb) return;
+    var c = ['home', 'other'], top = '5.1 Report : Overhaul Vacuum pump KRF15A';
+    if (TAB !== 'report' || SUB === 'menu') { c.push({ t: top + (TAB === 'guide' ? ' · หน้าแนะนำ' : '') }); return Crumb.set(c); }
+    c.push({ t: top, on: function () { sub('menu'); } });
+    if (SUB === 'form') c.push({ t: 'Blank report form' });
+    else if (SUB === 'hist') c.push({ t: 'ประวัติการทำ Overhaul' });
+    else if (SUB === 'detail') { c.push({ t: 'ประวัติการทำ Overhaul', on: function () { sub('hist'); } }); c.push({ t: (DET && (DET.id || DET.sn)) || 'รายละเอียด' }); }
+    Crumb.set(c);
   }
   document.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { sub(b.dataset.sub); }; });
   function paintMenu() {
