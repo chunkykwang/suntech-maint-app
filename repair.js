@@ -711,6 +711,24 @@
   }
   /* ตัวกรอง: วันที่ (ดึงจากเซิร์ฟเวอร์ตามช่วง) / Machine type / หมายเลขเครื่อง (กรองในเครื่อง) */
   function addDays(n) { var d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  /* สัปดาห์ (จันทร์–อาทิตย์, เลขสัปดาห์แบบ ISO) · back = 0 สัปดาห์นี้ / 1 สัปดาห์ที่แล้ว */
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function weekRange(back) {
+    var d = new Date(); d.setHours(0, 0, 0, 0);
+    var mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * back);
+    var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    var t = new Date(mon); t.setDate(mon.getDate() + 3);                       // พฤหัสของสัปดาห์ -> เลข ISO week
+    var y1 = new Date(t.getFullYear(), 0, 4), wk = 1 + Math.round(((t - y1) / 864e5 - 3 + ((y1.getDay() + 6) % 7)) / 7);
+    return { from: ymd(mon), to: ymd(sun), wk: wk };
+  }
+  function paintWeekChips() {
+    [0, 1].forEach(function (b) {
+      var w = weekRange(b), el = $(b ? 'wLast' : 'wThis');
+      el.textContent = (b ? 'Last week' : 'This week') + ' (W' + w.wk + ')';
+      el.title = w.from + ' – ' + w.to;
+      el.setAttribute('aria-pressed', String($('fFrom').value === w.from && $('fTo').value === w.to));
+    });
+  }
   function rangeKey() { return ($('fFrom').value || '') + '~' + ($('fTo').value || ''); }
   function loadAll(force) {
     if (ALL_LOADING) return;
@@ -755,6 +773,7 @@
     $('fType').addEventListener('change', function () { $('fEq').value = ''; saveFilters(); renderList(); });
     $('fEq').addEventListener('change', function () { saveFilters(); renderList(); });
     document.querySelectorAll('[data-range]').forEach(function (b) { b.onclick = function () { $('fFrom').value = addDays(+b.dataset.range); $('fTo').value = ''; saveFilters(); renderList(); loadAll(true); }; });
+    document.querySelectorAll('[data-week]').forEach(function (b) { b.onclick = function () { var w = weekRange(+b.dataset.week); $('fFrom').value = w.from; $('fTo').value = w.to; saveFilters(); renderList(); loadAll(true); }; });
     $('fClear').onclick = function () { $('fFrom').value = addDays(30); $('fTo').value = ''; $('fType').value = ''; $('fEq').value = ''; $('q').value = ''; saveFilters(); renderList(); loadAll(true); };
   })();
   function itemDate(s) { var r = s.rec || {}; return r.date || String(s.at || '').slice(0, 10); }
@@ -764,6 +783,7 @@
     $('admStat').textContent = ALL_LOADING ? 'กำลังโหลดใบแจ้งซ่อม…' : ALL_ERR ? ALL_ERR : ALL_AT ? 'อัปเดตล่าสุด ' + ALL_AT.s : '';
     var q = ($('q').value || '').trim().toLowerCase(), L = listItems();
     fillFilters(L); paintRangeChips();
+    paintWeekChips();
     var fr = $('fFrom').value, to = $('fTo').value, ty = $('fType').value, eq = $('fEq').value;
     var F = L.filter(function (s) {
       var r = s.rec || {}, d = itemDate(s);

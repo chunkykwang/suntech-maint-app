@@ -12,7 +12,7 @@
 
   var DB = null, OUTBOX = [], SEL = {}, TAB = 'alarm', ALARM = '', STEP_UNIT = '', IO_UNIT = '', IO_TYPE = '', VIEW = 'pick', syncing = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } }
-  try { SEL = JSON.parse(ls('man_sel') || '{}') || {}; } catch (_) { SEL = {}; }
+  SEL = { lvl: 'menu' };          // เปิดหน้าใหม่เริ่มที่เมนูเสมอ (ไม่กระโดดไปเครื่องล่าสุด) · ยกเว้นเปิดจากใบแจ้งซ่อม ?eq=
   TAB = ls('man_tab') || 'alarm';
   var FRESH = false, URLQ = null; try { URLQ = new URLSearchParams(location.search); } catch (_) {}
   // เปิดจากใบแจ้งซ่อม: manual.html?eq=<Equipment No.>&log=<log_id>
@@ -20,7 +20,7 @@
     if (!URLQ || !DB) return;
     var eq = URLQ.get('eq'), mc = eq && T('machine').filter(function (m) { return m.machine_no === eq; })[0];
     if (!mc && !FRESH) return;                                  // รอข้อมูลล่าสุดจากเซิร์ฟเวอร์ก่อน (เครื่องที่เพิ่งเพิ่มจากใบแจ้งซ่อม)
-    if (mc) { var md = byId('model', 'model_id', mc.model_id); SEL = { type: md ? md.type_id : '', model: mc.model_id, machine: mc.machine_id }; saveSel(); }
+    if (mc) { var md = byId('model', 'model_id', mc.model_id); SEL = { lvl: 'model', type: md ? md.type_id : '', model: mc.model_id, machine: mc.machine_id }; saveSel(); }
     if (URLQ.get('log')) TAB = 'log';
     URLQ = null; try { history.replaceState(null, '', location.pathname); } catch (_) {}
   }
@@ -80,92 +80,75 @@
     ['pick', 'machine', 'form'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     $('mTabs').hidden = v !== 'machine';
     $('hTitle').textContent = v === 'pick' ? '4. Machine manual' : (curModel() ? curModel().model : 'Machine manual') + (v === 'form' ? ' · บันทึก alarm' : '');
-    if (window.Crumb) {
-      var c = ['home'];
-      if (v === 'pick') c.push({ t: '4. Machine manual' });
-      else {
-        c.push({ t: '4. Machine manual', on: function () { SEL = { type: SEL.type, noAuto: 1 }; saveSel(); renderPickNoAuto(); } });
-        var mc = curMachine(), nm = (curModel() ? curModel().model : '') + (mc ? ' · ' + (mc.machine_no || mc.machine_id) : '');
-        if (v === 'form') { c.push({ t: nm || 'เครื่อง', on: function () { show('machine'); } }); c.push({ t: 'บันทึก alarm' }); }
-        else c.push({ t: nm || 'เครื่อง' });
-      }
-      Crumb.set(c);
-    }
+    crumbs();
     window.scrollTo(0, 0);
   }
+  /* ลำดับ: 4. Machine manual (เมนู) › 4.1 Machine manual (Machine type) › Machine model › รายการคู่มือของรุ่น */
+  function typeName(t) { return t ? (t.type_name_th || t.type_name) : ''; }
+  function goMenu() { SEL = { lvl: 'menu' }; renderPick(); }
+  function goTypes() { SEL = { lvl: 'types' }; renderPick(); }
+  function goModels(typeId) { SEL = { lvl: 'models', type: typeId || SEL.type }; renderPick(); }
+  function goModel(modelId) {
+    var keep = SEL.machine, mcs = T('machine').filter(function (m) { return m.model_id === modelId; });
+    var md = byId('model', 'model_id', modelId);
+    SEL = { lvl: 'model', type: md ? md.type_id : SEL.type, model: modelId,
+            machine: mcs.some(function (m) { return m.machine_id === keep; }) ? keep : (mcs[0] ? mcs[0].machine_id : '') };
+    saveSel(); openMachine();
+  }
   function renderPick() {
-    var types = T('machine_type'), crumbs = [], items = [];
-    if (!types.length) { $('pickList').innerHTML = '<div class="empty">ยังไม่มีข้อมูลเครื่อง</div>'; show('pick'); return; }
-    if (!SEL.type && types.length === 1) SEL.type = types[0].type_id;
-    if (SEL.type && !SEL.model) { var ms = T('model').filter(function (m) { return m.type_id === SEL.type; }); if (ms.length === 1) SEL.model = ms[0].model_id; }
-    if (SEL.model && !SEL.machine) { var mcs = T('machine').filter(function (m) { return m.model_id === SEL.model; }); if (mcs.length === 1) SEL.machine = mcs[0].machine_id; }
-    if (SEL.machine && curMachine()) { saveSel(); return openMachine(); }
-    crumbs.push('<button type="button" data-cr="root">ทุกประเภท</button>');
-    if (!SEL.type || !curType()) {
-      SEL = {};
-      items = types.map(function (t) {
-        var n = T('model').filter(function (m) { return m.type_id === t.type_id; }).length;
-        return { k: 'type', id: t.type_id, b: t.type_name_th || t.type_name, s: (t.type_name_th ? t.type_name + ' · ' : '') + n + ' รุ่น' };
+    var items = [], lvl = SEL.lvl || 'menu';
+    if (lvl === 'models' && !curType()) lvl = 'types';
+    SEL.lvl = lvl;
+    if (lvl === 'menu') {
+      var nm = T('model').length;
+      items = [{ go: goTypes, b: '4.1 Machine manual', s: 'Machine type › Machine model › คู่มือ (alarm code · cycle step · I/O · เอกสาร · ประวัติ alarm) · ' + T('machine_type').length + ' type / ' + nm + ' รุ่น' }];
+    } else if (lvl === 'types') {
+      items = T('machine_type').map(function (t) {
+        var ms = T('model').filter(function (m) { return m.type_id === t.type_id; });
+        return { go: function () { goModels(t.type_id); }, b: typeName(t), s: (t.type_name_th ? t.type_name + ' · ' : '') + ms.length + ' รุ่น' + (ms.length ? ' (' + ms.map(function (m) { return m.model; }).join(', ') + ')' : '') };
       });
-    } else if (!SEL.model || !curModel()) {
-      crumbs.push('<span>›</span><b>' + esc(curType().type_name_th || curType().type_name) + '</b>');
+      if (!items.length) items = null;
+    } else {
       items = T('model').filter(function (m) { return m.type_id === SEL.type; }).map(function (m) {
         var n = T('machine').filter(function (x) { return x.model_id === m.model_id; }).length;
-        return { k: 'model', id: m.model_id, b: m.model, s: [m.description, m.maker, n + ' เครื่อง'].filter(Boolean).join(' · ') };
-      });
-    } else {
-      crumbs.push('<span>›</span><button type="button" data-cr="type">' + esc(curType().type_name_th || curType().type_name) + '</button><span>›</span><b>' + esc(curModel().model) + '</b>');
-      items = T('machine').filter(function (m) { return m.model_id === SEL.model; }).map(function (m) {
-        return { k: 'machine', id: m.machine_id, b: machLabel(m), s: [m.status, m.note].filter(Boolean).join(' · ') };
+        var a = T('alarm_code').filter(function (x) { return x.model_id === m.model_id; }).length;
+        var d = T('document').filter(function (x) { return x.model_id === m.model_id; }).length;
+        return { go: function () { goModel(m.model_id); }, b: m.model, s: [m.description, m.maker, n + ' เครื่อง', a + ' alarm code', d + ' เอกสาร'].filter(Boolean).join(' · ') };
       });
     }
-    saveSel();
-    $('crumbs').innerHTML = crumbs.join('');
-    $('pickList').innerHTML = items.length ? items.map(function (it) {
-      return '<button type="button" class="tile" data-k="' + it.k + '" data-id="' + esc(it.id) + '"><b>' + esc(it.b) + '</b><small class="sub">' + esc(it.s) + '</small></button>';
-    }).join('') : '<div class="empty">ไม่มีรายการ</div>';
-    $('pickList').querySelectorAll('[data-k]').forEach(function (b) {
-      b.onclick = function () { SEL[b.dataset.k] = b.dataset.id; renderPick(); };
-    });
-    $('crumbs').querySelectorAll('[data-cr]').forEach(function (b) {
-      b.onclick = function () { if (b.dataset.cr === 'root') SEL = {}; else SEL = { type: SEL.type }; SEL.noAuto = 1; renderPickNoAuto(); };
-    });
+    $('crumbs').hidden = true;
+    $('pickList').innerHTML = items && items.length ? items.map(function (it, i) {
+      return '<button type="button" class="tile" data-i="' + i + '"><b>' + esc(it.b) + '</b><small class="sub">' + esc(it.s) + '</small></button>';
+    }).join('') : '<div class="empty">' + (lvl === 'types' ? 'ยังไม่มีข้อมูลเครื่อง' : 'ยังไม่มีรุ่นใน type นี้') + '</div>';
+    $('pickList').querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { items[+b.dataset.i].go(); }; });
     show('pick');
   }
-  // กดย้อนจาก crumbs: ไม่ข้ามระดับที่มีตัวเลือกเดียวอัตโนมัติ
-  function renderPickNoAuto() {
-    var t = SEL.type;
-    var types = T('machine_type');
-    var crumbs = ['<button type="button" data-cr="root">ทุกประเภท</button>'], items;
-    if (!t) {
-      items = types.map(function (x) { return { k: 'type', id: x.type_id, b: x.type_name_th || x.type_name, s: x.type_name }; });
-    } else {
-      crumbs.push('<span>›</span><b>' + esc(curType().type_name_th || curType().type_name) + '</b>');
-      items = T('model').filter(function (m) { return m.type_id === t; }).map(function (m) { return { k: 'model', id: m.model_id, b: m.model, s: m.description || '' }; });
-    }
-    $('crumbs').innerHTML = crumbs.join('');
-    $('pickList').innerHTML = items.map(function (it) {
-      return '<button type="button" class="tile" data-k="' + it.k + '" data-id="' + esc(it.id) + '"><b>' + esc(it.b) + '</b><small class="sub">' + esc(it.s) + '</small></button>';
-    }).join('');
-    $('pickList').querySelectorAll('[data-k]').forEach(function (b) {
-      b.onclick = function () {
-        if (b.dataset.k === 'type') { SEL = { type: b.dataset.id }; renderPickNoAuto(); return; }
-        SEL = { type: SEL.type, model: b.dataset.id };
-        var mcs = T('machine').filter(function (m) { return m.model_id === SEL.model; });
-        if (mcs.length === 1) { SEL.machine = mcs[0].machine_id; saveSel(); openMachine(); } else renderPick();
-      };
-    });
-    $('crumbs').querySelectorAll('[data-cr]').forEach(function (b) { b.onclick = function () { SEL = {}; renderPickNoAuto(); }; });
-    show('pick');
+  function crumbs() {
+    if (!window.Crumb) return;
+    var c = ['home'], lvl = VIEW === 'pick' ? SEL.lvl : VIEW;
+    if (lvl === 'menu' || !lvl) { c.push({ t: '4. Machine manual' }); return Crumb.set(c); }
+    c.push({ t: '4. Machine manual', on: goMenu });
+    if (lvl === 'types') { c.push({ t: '4.1 Machine manual' }); return Crumb.set(c); }
+    c.push({ t: '4.1 Machine manual', on: goTypes });
+    var t = curType();
+    if (lvl === 'models') { c.push({ t: typeName(t) || 'Machine type' }); return Crumb.set(c); }
+    c.push({ t: typeName(t) || 'Machine type', on: function () { goModels(SEL.type); } });
+    var m = curModel();
+    if (lvl === 'machine') c.push({ t: m ? m.model : 'รุ่น' });
+    else { c.push({ t: m ? m.model : 'รุ่น', on: function () { show('machine'); } }); c.push({ t: 'บันทึก alarm' }); }
+    Crumb.set(c);
   }
 
   /* ---------- หน้าเครื่อง ---------- */
   function openMachine() {
     var m = curModel(), mc = curMachine(), u = units();
     if (!STEP_UNIT || u.indexOf(STEP_UNIT) < 0) STEP_UNIT = u[0] || '';
-    $('mHead').innerHTML = '<button type="button" class="chg" id="bChg">เปลี่ยนเครื่อง</button><b>' + esc(m.model) + '</b> · ' + esc(machLabel(mc)) +
+    var mcs = T('machine').filter(function (x) { return x.model_id === SEL.model; });
+    var pick = mcs.length > 1 ? '<label class="mcpick">เครื่อง <select id="mcSel">' + mcs.map(function (x) { return '<option value="' + esc(x.machine_id) + '"' + (x.machine_id === SEL.machine ? ' selected' : '') + '>' + esc(machLabel(x)) + '</option>'; }).join('') + '</select></label>'
+      : '<span>' + esc(mc ? machLabel(mc) : 'ยังไม่มีเครื่องของรุ่นนี้ในตาราง machine') + '</span>';
+    $('mHead').innerHTML = '<b>' + esc(m.model) + '</b> · ' + pick +
       '<div class="mu">' + esc([m.description, m.maker ? 'ผู้ผลิต ' + m.maker : '', m.plc ? 'PLC ' + m.plc : '', m.hmi ? 'HMI ' + m.hmi : '', u.length ? u.join(' / ') : ''].filter(Boolean).join(' · ')) + '</div>';
-    $('bChg').onclick = function () { SEL = { type: SEL.type, noAuto: 1 }; saveSel(); renderPickNoAuto(); };
+    if ($('mcSel')) $('mcSel').onchange = function () { SEL.machine = this.value; saveSel(); openMachine(); };
     show('machine'); tab(TAB);
   }
   function tab(t) {
@@ -322,6 +305,7 @@
     }).join('');
   }
   function openForm(alarmId) {
+    if (!curMachine()) { toast('รุ่นนี้ยังไม่มีเครื่องในตาราง machine — แจ้ง EE เพิ่มเครื่องก่อนบันทึก alarm'); return; }
     var u = units(), d = new Date();
     $('lUnit').innerHTML = u.length ? u.map(function (x) { return opt(x); }).join('') : opt('', '-');
     if (u.indexOf(STEP_UNIT) >= 0) $('lUnit').value = STEP_UNIT;
@@ -385,7 +369,7 @@
     $('err').hidden = true; paint();
     if (VIEW === 'form') return;
     applyUrl();
-    if (SEL.machine && curMachine()) openMachine(); else if (SEL.noAuto) renderPickNoAuto(); else renderPick();
+    if (SEL.model && curModel() && (SEL.lvl === 'model' || SEL.machine)) { SEL.lvl = 'model'; openMachine(); } else renderPick();
   }
   function load() {
     if (!navigator.onLine || !Api.ready()) return;

@@ -123,6 +123,10 @@
   .acts{margin:8px 0 0 42px;display:flex;gap:8px;flex-wrap:wrap}
   .prepbtn{border:1px solid #7aa7e0;background:#eef4fc;color:#1f4e8c;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;white-space:nowrap}
   .prepsec{margin-top:10px}
+  .preptog{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:2px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .preptog .pt{font-weight:700;font-size:16px}.preptog .ps{flex:1;color:var(--sub);font-size:13px}.preptog .pc{font-size:16px;transition:transform .15s}
+  .preptog[aria-expanded="true"] .pc{transform:rotate(90deg)}
+  #prepBody{margin-top:8px}
   .prepsec h4{margin:0 0 6px;font-size:14px;color:var(--sub)}
   .prepitem{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%;text-align:left;
     padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--text);margin-bottom:6px}
@@ -226,11 +230,14 @@
   </div>
 
   <div class="form hidden" id="prepBox">
-    <h3>ต้องเตรียมสำหรับงานที่เหลือ</h3>
-    <div id="prepBody"></div>
+    <button type="button" class="preptog" id="prepTog" aria-expanded="false" aria-controls="prepBody">
+      <span class="pt">ต้องเตรียมสำหรับงานที่เหลือ</span><span class="ps" id="prepSum"></span><span class="pc" aria-hidden="true">▸</span></button>
+    <div id="prepBody" hidden></div>
   </div>
 
   <div class="form hidden" id="slicerBox">
+    <div class="fld" style="margin-bottom:10px"><label>Section</label><div class="seg" id="segSec"></div></div>
+    <div class="fld" style="margin-bottom:10px" id="gIssue"><label for="selIssue">วันที่ issue ทำ PM</label><select id="selIssue"></select></div>
     <div class="fld" style="margin-bottom:10px"><label>Type</label><div class="seg" id="segType"></div></div>
     <div class="fld" style="margin-bottom:4px"><label>สถานะงาน</label><div class="seg" id="segStatus"></div></div>
     <div class="hint" id="slicerCount" style="margin:8px 0 0"></div>
@@ -278,13 +285,13 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261216a"></script>
-<script src="store.js?v=20261216a"></script>
-<script src="api.js?v=20261216a"></script>
-<script src="crumb.js?v=20261216a"></script>
-<script src="session.js?v=20261216a"></script>
+<script src="config.js?v=20261225a"></script>
+<script src="store.js?v=20261225a"></script>
+<script src="api.js?v=20261225a"></script>
+<script src="crumb.js?v=20261225a"></script>
+<script src="session.js?v=20261225a"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261216a"></script>
+<script src="pm-shim.js?v=20261225a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -429,7 +436,10 @@
     if(done>=total) return {t:'เสร็จแล้ว ✔',c:'std',k:'done'};
     return {t:'ทำแล้ว '+done+'/'+total,c:'stp',k:'open'};
   }
-  var FILTER_TYPE = '', FILTER_STATUS = 'open';    // slicer: Type / สถานะงาน (open = ยังไม่เสร็จ, done = เสร็จแล้ว, all = ทั้งหมด)
+  var FILTER_TYPE = '', FILTER_SEC = '', FILTER_ISSUE = '', FILTER_STATUS = 'open';    // slicer: Type / สถานะงาน (open = ยังไม่เสร็จ, done = เสร็จแล้ว, all = ทั้งหมด)
+  var TH_DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  function fmtIssue(d){var m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return d;var dt=new Date(+m[1],+m[2]-1,+m[3]);return TH_DOW[dt.getDay()]+' '+(+m[3])+'/'+(+m[2])+'/'+m[1];}
+  function secOfRow(p){var m=MACHINES.filter(function(x){return x.machine===p.machine;})[0];return (m&&m.section)||'';}
   function typeOfRow(p){var m=MACHINES.filter(function(x){return x.machine===p.machine;})[0];return (m&&m.type)||'';}
   function buildChips(id,opts,cur,onPick){
     var box=$(id); box.innerHTML='';
@@ -446,9 +456,22 @@
     box.classList.remove('hidden');
     var types=uniq(all.map(typeOfRow)).sort();
     if(FILTER_TYPE && types.indexOf(FILTER_TYPE)<0) FILTER_TYPE='';
+    var secs=uniq(all.map(secOfRow)).filter(Boolean).sort();
+    if(FILTER_SEC && secs.indexOf(FILTER_SEC)<0) FILTER_SEC='';
+    buildChips('segSec',[['','ทุก Section']].concat(secs.map(function(t){return [t,t];})),FILTER_SEC,function(v){FILTER_SEC=v;renderPlan();});
+    var iss=uniq(all.map(function(p){return p.issue||'';})).filter(Boolean).sort();
+    if(FILTER_ISSUE && FILTER_ISSUE!=='-' && iss.indexOf(FILTER_ISSUE)<0) FILTER_ISSUE='';
+    var hasNo=all.some(function(p){return !p.issue;}), si=$('selIssue');
+    $('gIssue').classList.toggle('hidden',!iss.length);
+    si.innerHTML=''; si.appendChild(h('option',{value:'',text:'ทุกวัน'}));
+    iss.forEach(function(d){var n=all.filter(function(p){return p.issue===d;}).length;si.appendChild(h('option',{value:d,text:fmtIssue(d)+' ('+n+')'}));});
+    if(hasNo&&iss.length) si.appendChild(h('option',{value:'-',text:'ยังไม่ระบุวันที่'}));
+    si.value=FILTER_ISSUE; si.onchange=function(){FILTER_ISSUE=si.value;renderPlan();};
     buildChips('segType',[['','ทุก Type']].concat(types.map(function(t){return [t,t];})),FILTER_TYPE,function(v){FILTER_TYPE=v;renderPlan();});
     buildChips('segStatus',[['open','ยังไม่เสร็จ'],['done','เสร็จแล้ว'],['all','ทั้งหมด']],FILTER_STATUS,function(v){FILTER_STATUS=v;renderPlan();});
     var out=all.filter(function(p){
+      if(FILTER_SEC && secOfRow(p)!==FILTER_SEC) return false;
+      if(FILTER_ISSUE==='-' ? !!p.issue : (FILTER_ISSUE && p.issue!==FILTER_ISSUE)) return false;
       if(FILTER_TYPE && typeOfRow(p)!==FILTER_TYPE) return false;
       var k=statusOf(p).k;
       if(FILTER_STATUS==='open') return k==='open';
@@ -485,7 +508,8 @@
         h('div',null,[
           h('div',{class:'m'},[h('span',{text:'Type : '+((m&&m.type)||'-')+' / Control number : '}),h('b',{text:p.machine})]),
           h('div',{class:'s',text:'Model : '+(m?m.model:'-')+' / Period : '+p.period+' / Job type : '+p.job}),
-          (isAdminName()&&!isTest())?h('div',{class:'s',text:'ผู้รับผิดชอบ : '+p.inspector}):null
+          (isAdminName()&&!isTest())?h('div',{class:'s',text:'ผู้รับผิดชอบ : '+p.inspector}):null,
+          p.issue?h('div',{class:'s',text:'วันที่ issue : '+fmtIssue(p.issue)}):null
         ]),
         h('span',{class:'st '+st.c,text:st.t})
       ]);
@@ -876,13 +900,14 @@
     var rows=myPlanRows();
     if(!rows.length){box.classList.add('hidden');return;}
     box.classList.remove('hidden');
+    $('prepSum').textContent='กำลังตรวจสอบ…';
     body.innerHTML=''; body.appendChild(h('div',{class:'hint',text:'กำลังตรวจสอบงานที่เหลือ...'}));
     var keys=rows.map(function(p){return keyOf(p.month,p.machine,p.period,p.job);});
     var token=++PREP_TOKEN;
     google.script.run
       .withSuccessHandler(function(ans){ if(token===PREP_TOKEN) renderPrep(rows,ans||{}); })
       .withFailureHandler(function(err){
-        if(token!==PREP_TOKEN) return;
+        if(token!==PREP_TOKEN) return; $('prepSum').textContent='ตรวจสอบไม่ได้';
         body.innerHTML='';
         body.appendChild(h('div',{class:'errs',text:'ตรวจสอบงานที่เหลือไม่สำเร็จ: '+(err&&err.message?err.message:err)}));
       })
@@ -912,9 +937,11 @@
       });
     });
     if(!machinesLeft){
+      $('prepSum').textContent='ครบแล้ว';
       body.appendChild(h('div',{class:'info',text:'งานเดือนนี้ตรวจครบแล้ว — ไม่มีงานเหลือ'}));
       return;
     }
+    $('prepSum').textContent='เหลือ '+machinesLeft+' เครื่อง · อุปกรณ์ '+eqOrder.length+' · วัสดุ '+coOrder.length;
     body.appendChild(h('div',{class:'hint',text:'งานที่เหลือ '+machinesLeft+' เครื่อง / '+itemsLeft+' ข้อ'}));
     function row(kind,nm,info,qtyText){
       var left=h('div',null,[h('div',{class:'n',text:nm}),
@@ -1085,6 +1112,7 @@
   /* ================= init ================= */
   $('btnEdit').onclick=showIndex;
   $('btnConfirm').onclick=confirmIndex;
+  $('prepTog').onclick=function(){ var b=$('prepBody'), open=b.hidden; b.hidden=!open; this.setAttribute('aria-expanded',String(open)); };   // ค่าเริ่มต้น: พับเก็บ
   $('btnResume').onclick=function(){ if(SESS.started&&SESS.machine) showList(); };
   $('btnClear').onclick=function(){
     if(confirm('ล้างคำตอบที่ยังไม่ได้ส่งและข้อมูลเริ่มต้นทั้งหมด แล้วกลับหน้าแรก? (ข้อที่ส่งลง Google Sheet แล้วไม่หาย)')){

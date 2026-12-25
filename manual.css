@@ -49,3 +49,4 @@
 .errbox{background:#fde8e6;color:#b42318;border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .rlink{display:inline-block;margin:4px 0;font-weight:700;color:var(--red);text-decoration:none}
 #v-form .acts{flex-wrap:wrap}#v-form .acts .btn{flex:1 1 140px}
+.mhead .mcpick{display:inline-flex;align-items:center;gap:6px;font-weight:600}.mhead .mcpick select{min-height:38px;padding:0 8px;border:1px solid var(--ln);border-radius:8px;font:inherit;background:var(--panel);color:inherit}
