@@ -190,7 +190,11 @@
         if (cached) {
           net.then(function (d) {
             var a = JSON.stringify([d.items, d.machines, d.plan]), b = JSON.stringify([cached.items, cached.machines, cached.plan]);
-            if (a !== b) { newData = d; render(); }
+            if (a !== b) {                // แผน/เครื่อง/ข้อตรวจเปลี่ยน: หน้า PM อัปเดตให้เองถ้าอยู่หน้าเลือกเครื่อง ไม่งั้นขึ้นป้ายให้แตะโหลด
+              var ev = { data: withQueuedProgress(d), applied: false };
+              try { window.dispatchEvent(new CustomEvent('pm:data', { detail: ev })); } catch (e) {}
+              if (!ev.applied) { newData = d; render(); }
+            }
             try { window.dispatchEvent(new CustomEvent('pm:progress', { detail: withQueuedProgress(d).progress })); } catch (e) {}   // ความคืบหน้าล่าสุด อัปเดตทันที ไม่ต้องรอโหลดใหม่
             preload(d.items);
           }, function (er) { if (er && er.code !== 'OFFLINE' && er.code !== 'PIN') { loadErr = er.message || String(er); render(); } preload(cached.items); });

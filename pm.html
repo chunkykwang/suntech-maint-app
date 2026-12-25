@@ -285,13 +285,13 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261225a"></script>
-<script src="store.js?v=20261225a"></script>
-<script src="api.js?v=20261225a"></script>
-<script src="crumb.js?v=20261225a"></script>
-<script src="session.js?v=20261225a"></script>
+<script src="config.js?v=20261225b"></script>
+<script src="store.js?v=20261225b"></script>
+<script src="api.js?v=20261225b"></script>
+<script src="crumb.js?v=20261225b"></script>
+<script src="session.js?v=20261225b"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261225a"></script>
+<script src="pm-shim.js?v=20261225b"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -594,6 +594,7 @@
   }
   function showIndex(){
     crumbs(false);
+    if(PENDING){ var pd=PENDING; PENDING=null; setTimeout(function(){ applyData(pd); toast('อัปเดตแผนล่าสุดแล้ว'); },0); }
     $('viewList').classList.add('hidden'); $('viewIndex').classList.remove('hidden');
     setupIndex(); window.scrollTo(0,0);
   }
@@ -1125,6 +1126,13 @@
   $('btnPartial').onclick=function(){startSend('partial');};
   $('btnSend').onclick=function(){startSend('full');};
 
+  var PENDING=null;
+  function applyData(d){ ITEMS=d.items; MACHINES=d.machines; PLAN=d.plan||[]; PROGRESS=d.progress||{}; setupIndex(); }
+  window.addEventListener('pm:data',function(e){        // ข้อมูลใหม่จากเซิร์ฟเวอร์ (แผนเปลี่ยน) -> อยู่หน้าเลือกเครื่อง: อัปเดตทันที / กำลังตรวจอยู่: เก็บไว้ใช้ตอนกลับหน้าแรก
+    if(!MACHINES.length) return;
+    if(!$('viewIndex').classList.contains('hidden')){ applyData(e.detail.data); e.detail.applied=true; toast('อัปเดตแผนล่าสุดแล้ว'); }
+    else PENDING=e.detail.data;
+  });
   window.addEventListener('pm:progress',function(e){     // ข้อมูลจากเซิร์ฟเวอร์มาถึง (หลังแสดงข้อมูลในเครื่องไปก่อน) -> อัปเดตสถานะงาน
     PROGRESS=e.detail||{};
     if(!$('viewIndex').classList.contains('hidden')&&MACHINES.length){ renderPlan(); updatePrep(); }
