@@ -224,6 +224,7 @@
 
     <div class="fld" id="gMonth"><label>เดือนที่ทำ PM</label>
       <select id="iMonth"></select></div>
+    <div class="fld hidden" id="gIssue"><label for="selIssue">วันที่ issue ทำ PM</label><select id="selIssue"></select></div>
 
 
     <div id="noPlan" class="hint hidden" style="color:var(--ng)">ยังไม่มีแผนงานในชีต Plan — ให้หัวหน้ากรอกแผนก่อน (หรือเข้าด้วย admin เพื่อทดสอบ)</div>
@@ -237,7 +238,6 @@
 
   <div class="form hidden" id="slicerBox">
     <div class="fld" style="margin-bottom:10px"><label>Section</label><div class="seg" id="segSec"></div></div>
-    <div class="fld" style="margin-bottom:10px" id="gIssue"><label for="selIssue">วันที่ issue ทำ PM</label><select id="selIssue"></select></div>
     <div class="fld" style="margin-bottom:10px"><label>Type</label><div class="seg" id="segType"></div></div>
     <div class="fld" style="margin-bottom:4px"><label>สถานะงาน</label><div class="seg" id="segStatus"></div></div>
     <div class="hint" id="slicerCount" style="margin:8px 0 0"></div>
@@ -285,13 +285,13 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261225b"></script>
-<script src="store.js?v=20261225b"></script>
-<script src="api.js?v=20261225b"></script>
-<script src="crumb.js?v=20261225b"></script>
-<script src="session.js?v=20261225b"></script>
+<script src="config.js?v=20261225c"></script>
+<script src="store.js?v=20261225c"></script>
+<script src="api.js?v=20261225c"></script>
+<script src="crumb.js?v=20261225c"></script>
+<script src="session.js?v=20261225c"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261225b"></script>
+<script src="pm-shim.js?v=20261225c"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -485,6 +485,7 @@
     var list=$('planList'); list.innerHTML='';
     $('adminTools').classList.toggle('hidden',!isTest());
     $('slicerBox').classList.add('hidden');
+    $('gIssue').classList.add('hidden');
     if(!SESS.name){list.appendChild(h('div',{class:'hint',text:'เลือกชื่อผู้ปฏิบัติงานก่อน'}));return;}
     var mine, allMine;
     if(isTest()){
