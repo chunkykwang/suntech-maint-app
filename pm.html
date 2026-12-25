@@ -285,13 +285,13 @@
 <div class="zoom hidden" id="ovZoom"><div class="zoomhint">แตะเพื่อปิด</div><img id="zoomImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=20261225c"></script>
-<script src="store.js?v=20261225c"></script>
-<script src="api.js?v=20261225c"></script>
-<script src="crumb.js?v=20261225c"></script>
-<script src="session.js?v=20261225c"></script>
+<script src="config.js?v=20261225d"></script>
+<script src="store.js?v=20261225d"></script>
+<script src="api.js?v=20261225d"></script>
+<script src="crumb.js?v=20261225d"></script>
+<script src="session.js?v=20261225d"></script>
 <script>Session.require();</script>
-<script src="pm-shim.js?v=20261225c"></script>
+<script src="pm-shim.js?v=20261225d"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 <script>
 (function(){
@@ -437,8 +437,8 @@
     return {t:'ทำแล้ว '+done+'/'+total,c:'stp',k:'open'};
   }
   var FILTER_TYPE = '', FILTER_SEC = '', FILTER_ISSUE = '', FILTER_STATUS = 'open';    // slicer: Type / สถานะงาน (open = ยังไม่เสร็จ, done = เสร็จแล้ว, all = ทั้งหมด)
-  var TH_DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
-  function fmtIssue(d){var m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return d;var dt=new Date(+m[1],+m[2]-1,+m[3]);return TH_DOW[dt.getDay()]+' '+(+m[3])+'/'+(+m[2])+'/'+m[1];}
+  var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtIssue(d){var m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+' '+MON3[+m[2]-1]+' '+m[1]:d;}   // dd mmm yyyy เช่น 08 Dec 2026
   function secOfRow(p){var m=MACHINES.filter(function(x){return x.machine===p.machine;})[0];return (m&&m.section)||'';}
   function typeOfRow(p){var m=MACHINES.filter(function(x){return x.machine===p.machine;})[0];return (m&&m.type)||'';}
   function buildChips(id,opts,cur,onPick){
