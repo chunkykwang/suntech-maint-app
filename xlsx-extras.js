@@ -2,7 +2,8 @@
  *   - ลบ attribute level="…" ที่เกินมาใน <col> (Excel ถือว่าไฟล์เสีย) ให้เหลือ outlineLevel
  *   - Excel Table (Format as Table) + Slicer ของคอลัมน์ที่เลือก (ต้องใช้ Excel 2013 ขึ้นไป)
  * XlsxExtras.patch(X, arrayBuffer, specs) -> Uint8Array
- *   specs: [{ sheet: 0-based, ref: 'A14:M40', headers: [...], slicerCol: 6 (1-based ในตาราง), caption: 'ผล', anchor: { col: 13, row: 13 } }]
+ *   specs: [{ sheet: 0-based, ref: 'A14:M40', headers: [...], slicerCol: 6 (1-based ในตาราง), caption: 'ผล', noGrid: true,
+ *             anchor: { col, row, colOff, rowOff, toCol, toRow, toColOff, toRowOff } (คอลัมน์/แถวเริ่ม 0 · offset หน่วย EMU) }]
  */
 (function () {
   'use strict';
@@ -56,8 +57,8 @@
       // drawing ที่ถือ slicer
       put('xl/drawings/drawing' + n + '.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
         '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
-        '<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>' + a.col + '</xdr:col><xdr:colOff>152400</xdr:colOff><xdr:row>' + a.row + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' +
-        '<xdr:to><xdr:col>' + (a.col + 2) + '</xdr:col><xdr:colOff>152400</xdr:colOff><xdr:row>' + (a.row + 8) + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>' +
+        '<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>' + a.col + '</xdr:col><xdr:colOff>' + (a.colOff || 0) + '</xdr:colOff><xdr:row>' + a.row + '</xdr:row><xdr:rowOff>' + (a.rowOff || 0) + '</xdr:rowOff></xdr:from>' +
+        '<xdr:to><xdr:col>' + (a.toCol != null ? a.toCol : a.col + 2) + '</xdr:col><xdr:colOff>' + (a.toColOff || 0) + '</xdr:colOff><xdr:row>' + (a.toRow != null ? a.toRow : a.row + 8) + '</xdr:row><xdr:rowOff>' + (a.toRowOff || 0) + '</xdr:rowOff></xdr:to>' +
         '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:sle15="http://schemas.microsoft.com/office/drawing/2012/slicer" Requires="sle15">' +
         '<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="' + (n + 1) + '" name="' + sName + '"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>' +
         '<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/drawing/2010/slicer">' +
@@ -86,6 +87,7 @@
         '<Relationship Id="rIdSl' + n + '" Type="' + NS.slicer + '" Target="../slicers/slicer' + n + '.xml"/></Relationships>');
       put(relPath, rels);
       var sx = get(sheetPath);
+      if (sp.noGrid) sx = sx.replace(/<sheetView /, '<sheetView showGridLines="0" ');      // ซ่อนเส้นตาราง
       sx = sx.replace('</worksheet>', '<drawing r:id="rIdDr' + n + '"/><tableParts count="1"><tablePart r:id="rIdTb' + n + '"/></tableParts>' +
         '<extLst><ext uri="{3A4CF648-6AED-40f4-86FF-DC5316D8AED3}" xmlns:x15="http://schemas.microsoft.com/office/spreadsheetml/2010/11/main">' +
         '<x14:slicerList xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:slicer r:id="rIdSl' + n + '"/></x14:slicerList></ext></extLst></worksheet>');

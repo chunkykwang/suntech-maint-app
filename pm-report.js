@@ -274,8 +274,9 @@
         var nm = String(d.machine + (keys.length > 1 && list.filter(function (o) { return o.machine === d.machine; }).length > 1 ? ' ' + d.period : '')).replace(/[\\\/?*\[\]:]/g, '-').slice(0, 31), base = nm, i = 2;
         while (used[nm.toLowerCase()]) { nm = base.slice(0, 28) + '-' + (i++); }
         used[nm.toLowerCase()] = 1;
-        // ตารางข้อมูล = Excel Table + Slicer คอลัมน์ "ผล (OK/NG/NA)" วางข้างตาราง (คอลัมน์ N)
-        if (rows.length) specs.push({ sheet: wb.SheetNames.length, ref: 'A' + (hdr + 1) + ':M' + (first + rows.length), headers: HEADERS, slicerCol: 6, caption: 'ผล (OK/NG/NA)', anchor: { col: 13, row: hdr } });
+        // ตารางข้อมูล = Excel Table + Slicer คอลัมน์ "ผล (OK/NG/NA)" มุมขวาบน F1:G6 (ตามแบบที่ปรับใน Excel) · ซ่อนเส้นตาราง
+        if (rows.length) specs.push({ sheet: wb.SheetNames.length, ref: 'A' + (hdr + 1) + ':M' + (first + rows.length), headers: HEADERS, slicerCol: 6, caption: 'ผล (OK/NG/NA)', noGrid: true,
+          anchor: { col: 5, row: 0, toCol: 6, toColOff: 1219201, toRow: 5, toRowOff: 57150 } });
         X.utils.book_append_sheet(wb, ws, nm);
       });
       var fn = 'PM_report_' + (list.length === 1 ? list[0].machine + '_' : '') + (list[0] ? list[0].month : '') + '.xlsx';
