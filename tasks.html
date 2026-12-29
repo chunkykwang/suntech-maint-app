@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>งานที่ได้รับมอบหมาย · Suntech Maint</title>
+<meta name="theme-color" content="#0f2f2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="repair.css?v=20261229a">
+<link rel="stylesheet" href="upload.css?v=20261229a">
+<style>
+  .tile[hidden]{display:none}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .seg button{border:1px solid var(--ln);background:var(--panel);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+  .seg button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+  .flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+  .tcard{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+  .tcard b{font-size:16px}.tcard small{display:block;color:var(--mu);font-size:13px;margin-top:3px}
+  .pg{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:8px}.pg i{display:block;height:100%;background:var(--warn)}.pg.full i{background:var(--ok)}
+  .tg{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;margin:0 6px 0 0;background:var(--chip);color:var(--mu);vertical-align:2px}
+  .tg.Improvement{background:#e3ecfb;color:#1d4ea8}.tg.Repair{background:#fde8e6;color:#b42318}.tg.PM{background:var(--ok-bg);color:var(--ok)}.tg.Other{background:#efe7fb;color:#6b3fb3}
+  .st{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;margin-left:6px;background:var(--chip);color:var(--mu)}
+  .st.Open{background:var(--warn-bg);color:var(--warn)}.st.In{background:#e3ecfb;color:#1d4ea8}.st.Done{background:var(--ok-bg);color:var(--ok)}
+  .st.Returned{background:#fde8e6;color:#b42318}.st.Cancelled{background:#eee;color:#777;text-decoration:line-through}.st.wait{background:#fff4e5;color:#b45309}
+  .late{color:var(--red);font-weight:700}
+  .dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:15px;margin:0}
+  .dl dt{color:var(--mu)}.dl dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+  .item{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
+  .item.Done{border-color:var(--ok)}.item.Returned{border-color:var(--red);background:#fff8f7}
+  .item h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .item .meta{font-size:13px;color:var(--mu)}
+  .item .ret{margin-top:8px;background:#fde8e6;color:#8a1c12;border-radius:8px;padding:8px 10px;font-size:14px}
+  .item .det{margin-top:8px;white-space:pre-wrap;font-size:14px}
+  .item .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .ph a{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--ln);border-radius:8px;text-decoration:none;color:inherit;font-weight:600;font-size:14px}
+  .ph img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)}
+  .prow{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;border:1px solid var(--ln);border-radius:10px;padding:6px;margin-top:8px}
+  .prow img{width:96px;height:72px;object-fit:cover;border-radius:6px}
+  .prow input{min-height:42px}
+  .prow .px,.irow .px{border:0;background:none;color:var(--red);font-size:24px;padding:4px 8px;cursor:pointer}
+  .irow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-top:8px;padding:8px;border:1px solid var(--ln);border-radius:10px}
+  .irow input{grid-column:1}.irow select{grid-column:1;grid-row:2}.irow .px{grid-column:2;grid-row:1 / span 2}
+  @media (min-width:700px){.irow{grid-template-columns:1fr 1fr auto}.irow select{grid-column:2;grid-row:1}.irow .px{grid-column:3;grid-row:1}}
+  .whos{display:flex;flex-wrap:wrap;gap:6px}
+  .whos label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;background:var(--panel)}
+  .whos input{width:18px;height:18px;min-height:0}
+  .mpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .mpick label{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ln);border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
+  .mpick input{width:16px;height:16px;min-height:0}
+  #lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:90;display:grid;place-items:center;padding:12px;cursor:zoom-out}
+  #lb img{max-width:100%;max-height:100%;border-radius:8px}
+  .refs{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="./">&#8592; เมนู</a>
+  <h1 id="hTitle">5. งานที่ได้รับมอบหมาย</h1>
+  <div class="sync">
+    <span id="net" class="pill" role="status" aria-live="polite">…</span>
+    <span id="pending" class="pill wait" hidden></span>
+    <button id="bSync" type="button" hidden>ส่งตอนนี้</button>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="errbox" hidden></div>
+
+  <section id="v-menu">
+    <div class="tiles">
+      <button type="button" class="tile" data-go="list"><span class="ti">&#128203;</span><b>5.1 ตรวจสอบงานที่ได้รับ</b><small id="mList">งานที่ต้องทำ · กดจบงาน · ใส่รายละเอียดและรูป</small></button>
+      <button type="button" class="tile adm" data-go="assign" id="tAssign" hidden><span class="ti">&#128228;</span><b>5.2 จ่ายงาน</b><small>เฉพาะ admin · Improvement / Repair / PM / Other · แบ่งหัวข้อย่อยได้</small></button>
+    </div>
+  </section>
+
+  <section id="v-list" hidden>
+    <section class="card">
+      <div class="seg" id="segSt"></div>
+      <div class="flt">
+        <div class="f"><label for="fFrom">จ่ายงานตั้งแต่</label><input id="fFrom" type="date"></div>
+        <div class="f"><label for="fTo">ถึง</label><input id="fTo" type="date"></div>
+        <div class="f"><label for="fEq">เครื่อง</label><select id="fEq"></select></div>
+        <div class="f"><label for="fType">Type งาน</label><select id="fType"></select></div>
+        <div class="f" id="gWho" hidden><label for="fWho">ผู้รับงาน (admin)</label><select id="fWho"></select></div>
+      </div>
+    </section>
+    <p class="note" id="lCnt"></p>
+    <div id="list"></div>
+  </section>
+
+  <section id="v-task" hidden><div id="task"></div></section>
+
+  <form id="v-done" novalidate hidden>
+    <section class="card">
+      <h2 id="dTitle">จบงาน</h2>
+      <p class="note" id="dSub"></p>
+      <div class="f"><label for="dDetail">รายละเอียด <span class="opt">(ไม่บังคับ)</span></label><textarea id="dDetail" maxlength="3000" placeholder="ทำอะไรไปบ้าง / ปัญหาที่เจอ / ข้อแนะนำ"></textarea></div>
+      <div class="f"><label>รูป <span class="opt">(ไม่บังคับ · หลายรูปได้ · ทุกรูปต้องตั้งชื่อ)</span></label>
+        <div class="picbtns"><label class="btn" for="dCam">ถ่ายรูป</label><label class="btn ghost" for="dGal">เลือกจากคลัง</label></div>
+        <input id="dCam" type="file" accept="image/*" capture="environment" hidden><input id="dGal" type="file" accept="image/*" multiple hidden>
+        <div id="dPh"></div><span class="note" id="dPhInfo"></span></div>
+    </section>
+    <div class="actions"><small>ผู้ทำ: <b id="dWho"></b> · ไม่มีเน็ตก็ส่งได้</small><button type="submit" class="btn pri" id="bDone">ยืนยันจบงาน</button></div>
+  </form>
+
+  <form id="v-assign" novalidate hidden>
+    <section class="card">
+      <h2><span class="n">1</span>รายละเอียดงาน</h2>
+      <div class="f"><label>Type งาน <span class="req">*</span></label><div class="seg" id="aType"></div><span class="err" id="aTypeErr"></span></div>
+      <div class="f"><label for="aTitle">ชื่องาน <span class="req">*</span></label><input id="aTitle" maxlength="200" placeholder="เช่น เปลี่ยนสายพานเครื่อง Edging"><span class="err"></span></div>
+      <div class="f"><label for="aDesc">รายละเอียด</label><textarea id="aDesc" maxlength="3000" placeholder="สิ่งที่ต้องทำ / ข้อควรระวัง / part ที่ใช้"></textarea></div>
+      <div class="row">
+        <div class="f"><label for="aDue">กำหนดเสร็จ</label><input id="aDue" type="date"></div>
+        <div class="f"><label for="aMType">Machine type</label><select id="aMType"></select></div>
+      </div>
+      <div class="f"><label>ผู้รับงาน <span class="req">*</span> <span class="opt">(เลือกได้หลายคน)</span></label><div class="whos" id="aWho"></div><span class="err" id="aWhoErr"></span></div>
+    </section>
+    <section class="card">
+      <h2><span class="n">2</span>หัวข้อย่อย <span class="opt" style="font-weight:400">(ไม่ใส่ = งานเดียว)</span></h2>
+      <p class="note">ช่างกดจบงานทีละหัวข้อ เช่น เครื่องหมายเลข 4 / 5 / 6 / 7</p>
+      <div id="aItems"></div>
+      <div class="picbtns" style="margin-top:8px"><button type="button" class="btn ghost" id="aAddItem">+ เพิ่มหัวข้อ</button></div>
+      <div class="f" style="margin-top:12px"><label>เพิ่มจากเครื่อง (1 เครื่อง = 1 หัวข้อ)</label><div class="mpick" id="aMach"></div></div>
+    </section>
+    <section class="card">
+      <h2><span class="n">3</span>รูปตัวอย่าง <span class="opt" style="font-weight:400">(ไม่บังคับ · สูงสุด 3 รูป)</span></h2>
+      <div class="picbtns"><label class="btn ghost" for="aRef">เลือกรูป</label></div>
+      <input id="aRef" type="file" accept="image/*" multiple hidden>
+      <div class="refs" id="aRefs"></div>
+    </section>
+    <div class="actions"><small id="aInfo"></small><button type="submit" class="btn pri" id="bAssign">จ่ายงาน</button></div>
+  </form>
+</main>
+
+<div id="lb" hidden><img id="lbImg" alt="รูปขยาย"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="pinwrap" id="pinWrap" hidden>
+  <form class="pinbox" id="pinForm">
+    <h2>ใส่ PIN ของเครื่อง</h2>
+    <p>ใส่ครั้งเดียว เครื่องจะจำไว้ (ขอ PIN จากหัวหน้างาน)</p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
+    <div class="pinerr" id="pinErr" role="alert"></div>
+    <button class="btn pri" type="submit" id="pinOk">ตกลง</button>
+  </form>
+</div>
+
+<script src="session.js?v=20261229a"></script>
+<script src="crumb.js?v=20261229a"></script>
+<script src="config.js?v=20261229a"></script>
+<script src="store.js?v=20261229a"></script>
+<script src="api.js?v=20261229a"></script>
+<script src="tasks.js?v=20261229a"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

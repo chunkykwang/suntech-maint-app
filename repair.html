@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="repair.css?v=20261225d">
+<link rel="stylesheet" href="repair.css?v=20261229a">
 </head>
 <body>
 <header>
@@ -33,8 +33,7 @@
       <button type="button" class="tile" data-go="new"><span class="ti">&#128221;</span><b>2.1 ใบแจ้งซ่อมใหม่</b><small>กรอกเองทั้งใบ</small></button>
       <button type="button" class="tile" data-go="jobs"><span class="ti">&#9203;</span><b>2.2 งานรอปิด</b><small id="jobsSub">งานที่ admin จ่ายให้</small><span class="cnt" id="jobsCnt" hidden></span></button>
       <button type="button" class="tile" data-go="list"><span class="ti">&#128228;</span><b>2.3 ใบแจ้งซ่อมที่ส่งแล้ว</b><small>ทุกใบของทุกคน · กรองวันที่ / เครื่อง · ข้อความ LINE</small></button>
-      <button type="button" class="tile adm" data-go="assign" id="tAssign" hidden><span class="ti">&#128203;</span><b>2.4 จ่ายงาน</b><small>เฉพาะ admin</small></button>
-      <button type="button" class="tile adm" data-go="choices" id="tChoices" hidden><span class="ti">&#9881;</span><b>2.5 ตั้งค่า choice</b><small>Cause / Reason / Solution · เฉพาะ admin</small></button>
+      <button type="button" class="tile adm" data-go="choices" id="tChoices" hidden><span class="ti">&#9881;</span><b>2.4 ตั้งค่า choice</b><small>Cause / Reason / Solution · เฉพาะ admin</small></button>
     </div>
   </section>
 
@@ -192,12 +191,12 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="lightbox" id="lb" hidden><img id="lbImg" alt="รูปตัวอย่างหน้างาน"><button type="button" class="btn" id="lbX">ปิด</button></div>
 
-<script src="config.js?v=20261225d"></script>
-<script src="store.js?v=20261225d"></script>
-<script src="session.js?v=20261225d"></script>
-<script src="crumb.js?v=20261225d"></script>
-<script src="api.js?v=20261225d"></script>
-<script src="repair.js?v=20261225d"></script>
+<script src="config.js?v=20261229a"></script>
+<script src="store.js?v=20261229a"></script>
+<script src="session.js?v=20261229a"></script>
+<script src="crumb.js?v=20261229a"></script>
+<script src="api.js?v=20261229a"></script>
+<script src="repair.js?v=20261229a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

@@ -50,3 +50,5 @@
 .rlink{display:inline-block;margin:4px 0;font-weight:700;color:var(--red);text-decoration:none}
 #v-form .acts{flex-wrap:wrap}#v-form .acts .btn{flex:1 1 140px}
 .mhead .mcpick{display:inline-flex;align-items:center;gap:6px;font-weight:600}.mhead .mcpick select{min-height:38px;padding:0 8px;border:1px solid var(--ln);border-radius:8px;font:inherit;background:var(--panel);color:inherit}
+
+.asearch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}.asearch input{flex:1;min-width:200px;min-height:44px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;font:inherit;background:var(--panel);color:inherit}

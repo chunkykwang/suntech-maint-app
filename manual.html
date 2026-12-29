@@ -9,9 +9,9 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="repair.css?v=20261225d">
-<link rel="stylesheet" href="overhaul.css?v=20261225d">
-<link rel="stylesheet" href="manual.css?v=20261225d">
+<link rel="stylesheet" href="repair.css?v=20261229a">
+<link rel="stylesheet" href="overhaul.css?v=20261229a">
+<link rel="stylesheet" href="manual.css?v=20261229a">
 </head>
 <body>
 <header>
@@ -47,6 +47,7 @@
     <div class="mhead" id="mHead"></div>
 
     <div id="t-alarm">
+      <div class="asearch"><input id="aQ" type="search" placeholder="ค้นหา: เลข code / ข้อความบนจอ / อาการเครื่อง" autocomplete="off" aria-label="ค้นหา alarm"><span class="note" id="aCnt" aria-live="polite"></span></div>
       <p class="note">กดเลข code ที่เห็นบนหน้าจอเครื่อง</p>
       <div class="codes" id="codes"></div>
       <div id="alarmDetail"></div>
@@ -114,12 +115,12 @@
   </form>
 </div>
 
-<script src="session.js?v=20261225d"></script>
-<script src="crumb.js?v=20261225d"></script>
-<script src="config.js?v=20261225d"></script>
-<script src="store.js?v=20261225d"></script>
-<script src="api.js?v=20261225d"></script>
-<script src="manual.js?v=20261225d"></script>
+<script src="session.js?v=20261229a"></script>
+<script src="crumb.js?v=20261229a"></script>
+<script src="config.js?v=20261229a"></script>
+<script src="store.js?v=20261229a"></script>
+<script src="api.js?v=20261229a"></script>
+<script src="manual.js?v=20261229a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

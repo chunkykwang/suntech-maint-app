@@ -89,6 +89,7 @@
   function goTypes() { SEL = { lvl: 'types' }; renderPick(); }
   function goModels(typeId) { SEL = { lvl: 'models', type: typeId || SEL.type }; renderPick(); }
   function goModel(modelId) {
+    if (SEL.model !== modelId) { AQ = ''; $('aQ').value = ''; }
     var keep = SEL.machine, mcs = T('machine').filter(function (m) { return m.model_id === modelId; });
     var md = byId('model', 'model_id', modelId);
     SEL = { lvl: 'model', type: md ? md.type_id : SEL.type, model: modelId,
@@ -165,13 +166,30 @@
   }
 
   /* Alarm code */
+  /* ค้นหา alarm: เลข code / ข้อความบนจอ / อาการ (effect, cause, check points) — ลดปุ่ม code ให้เหลือเฉพาะที่เจอ */
+  var AQ = '';
+  function alarmScore(a, q) {
+    if (!q) return 1;
+    var code = String(a.code || '').toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+    if (code === q) return 100;
+    if (/^\d+$/.test(q)) return code.indexOf(q) === 0 ? 50 : 0;          // พิมพ์ตัวเลข = หา code (ไม่หาในข้อความ)
+    var hay = [a.code, a.screen_text, a.alarm_screen, a.effect, a.cause, a.check_points, a.reset_procedure, a.if_recurring].join(' ').toLowerCase();
+    if (!words.every(function (w) { return hay.indexOf(w) >= 0; })) return 0;
+    return code.indexOf(q) === 0 ? 50 : String(a.screen_text || '').toLowerCase().indexOf(q) >= 0 ? 20 : 5;
+  }
+  $('aQ').addEventListener('input', function () { AQ = this.value.trim().toLowerCase(); renderAlarms(); });
   function renderAlarms() {
-    var al = ofModel('alarm_code').slice().sort(function (a, b) { return (+a.sort || 999) - (+b.sort || 999); });
+    var all = ofModel('alarm_code').slice().sort(function (a, b) { return (+a.sort || 999) - (+b.sort || 999); });
+    var al = AQ ? all.map(function (a) { return { a: a, s: alarmScore(a, AQ) }; }).filter(function (x) { return x.s; })
+      .sort(function (x, y) { return y.s - x.s; }).map(function (x) { return x.a; }) : all;
+    $('aCnt').textContent = AQ ? 'พบ ' + al.length + ' / ' + all.length + ' code' : (all.length ? all.length + ' code' : '');
+    if (AQ && al.length === 1) ALARM = al[0].alarm_id;
+    else if (AQ && ALARM && !al.some(function (a) { return a.alarm_id === ALARM; })) ALARM = '';
     var cnt = {}; logsOfMachine().forEach(function (r) { cnt[r.alarm_id] = (cnt[r.alarm_id] || 0) + 1; });
     $('codes').innerHTML = al.length ? al.map(function (a) {
       return '<button type="button" data-a="' + esc(a.alarm_id) + '" aria-pressed="' + (a.alarm_id === ALARM) + '" aria-label="' + esc(alarmLabel(a)) + '">' +
         esc(a.code && a.code !== '-' ? a.code : '!') + '<small>' + esc(a.screen_text) + '</small>' + (cnt[a.alarm_id] ? '<span class="cnt">' + cnt[a.alarm_id] + ' ครั้ง</span>' : '') + '</button>';
-    }).join('') : '<div class="empty">ยังไม่มี alarm code ของรุ่นนี้</div>';
+    }).join('') : '<div class="empty">' + (AQ ? 'ไม่พบ alarm ที่ตรงกับ "' + esc(AQ) + '"' : 'ยังไม่มี alarm code ของรุ่นนี้') + '</div>';
     $('codes').querySelectorAll('[data-a]').forEach(function (b) {
       b.onclick = function () { ALARM = ALARM === b.dataset.a ? '' : b.dataset.a; renderAlarms(); if (ALARM) $('alarmDetail').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     });

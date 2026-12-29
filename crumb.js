@@ -12,7 +12,8 @@
     bmm:   { t: '2. แจ้งซ่อม (BMM)', href: 'repair.html' },
     stock: { t: '3. Stock Part system', href: 'parts.html' },
     man:   { t: '4. Machine manual', href: 'manual.html' },
-    other: { t: '5. Other', href: 'other.html' }
+    task:  { t: '5. งานที่ได้รับมอบหมาย', href: 'tasks.html' },
+    other: { t: '99. Other', href: 'other.html' }
   };
   var css = document.createElement('style');
   css.textContent = '.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:13px;line-height:1.45;margin:0 0 6px;min-width:0}' +

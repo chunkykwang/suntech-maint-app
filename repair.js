@@ -40,7 +40,7 @@
     var n = myJobs().length;
     $('jobsCnt').hidden = !n; $('jobsCnt').textContent = n;
     $('jobsSub').textContent = isAdmin() ? 'งานที่จ่ายแล้วยังไม่ปิด (ทุกคน)' : 'งานที่ admin จ่ายให้';
-    $('tAssign').hidden = !isAdmin(); $('tChoices').hidden = !isAdmin();
+    $('tChoices').hidden = !isAdmin();             // จ่ายงานย้ายไป 5.2 (tasks.html)
   }
   window.addEventListener('online', function () { paint(); sync(); refresh(); });
   window.addEventListener('offline', paint);
@@ -947,7 +947,7 @@
     window.scrollTo(0, 0);
   }
   /* แถบ path: เมนูหลัก / 2. แจ้งซ่อม (BMM) / 2.3 ใบแจ้งซ่อมที่ส่งแล้ว / RR-… */
-  var SUBNAME = { form: '2.1 ใบแจ้งซ่อมใหม่', share: '2.1 ใบแจ้งซ่อมใหม่', jobs: '2.2 งานรอปิด', list: '2.3 ใบแจ้งซ่อมที่ส่งแล้ว', detail: '2.3 ใบแจ้งซ่อมที่ส่งแล้ว', choices: '2.5 ตั้งค่า choice' };
+  var SUBNAME = { form: '2.1 ใบแจ้งซ่อมใหม่', share: '2.1 ใบแจ้งซ่อมใหม่', jobs: '2.2 งานรอปิด', list: '2.3 ใบแจ้งซ่อมที่ส่งแล้ว', detail: '2.3 ใบแจ้งซ่อมที่ส่งแล้ว', choices: '2.4 ตั้งค่า choice' };
   function crumbs() {
     if (!window.Crumb) return;
     var c = ['home'], v = VIEW;

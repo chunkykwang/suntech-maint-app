@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="repair.css?v=20261225d">
+<link rel="stylesheet" href="repair.css?v=20261229a">
 <style>
   main{max-width:1180px}
   .flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
@@ -40,6 +40,9 @@
   .v{font-weight:700}.v.OK{color:var(--ok)}.v.NG{color:var(--red)}.v.NA{color:var(--mu)}
   td.res{min-width:140px}
   a.ph{font-weight:700;white-space:nowrap}
+  .nw{white-space:nowrap}
+  tr.rng td{background:#fde2e1}tr.rna td{background:#eeeeee}
+  h3.sh{font-size:15px;margin:4px 0 8px}
   @media (max-width:700px){table.t{font-size:13px}table.t th,table.t td{padding:8px 6px}}
 </style>
 </head>
@@ -77,9 +80,9 @@
         <thead><tr>
           <th class="ck nosort"><input type="checkbox" id="ckAll" aria-label="เลือกทั้งหมด"></th>
           <th data-s="section">Section</th><th data-s="type">Type</th><th data-s="machine">หมายเลขเครื่อง</th><th data-s="model">Series</th>
-          <th data-s="period">PM period</th><th data-s="who">ชื่อคนทำ PM</th><th data-s="pct">Progression</th>
+          <th data-s="period">PM period</th><th data-s="who">ชื่อคนทำ PM</th><th data-s="pct">Progression</th><th data-s="doneAt">วันที่แล้วเสร็จ</th>
         </tr></thead>
-        <tbody id="tb"><tr><td colspan="8" class="empty">กำลังโหลด…</td></tr></tbody>
+        <tbody id="tb"><tr><td colspan="9" class="empty">กำลังโหลด…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -101,12 +104,12 @@
   </form>
 </div>
 
-<script src="session.js?v=20261225d"></script>
-<script src="crumb.js?v=20261225d"></script>
-<script src="config.js?v=20261225d"></script>
-<script src="store.js?v=20261225d"></script>
-<script src="api.js?v=20261225d"></script>
-<script src="pm-report.js?v=20261225d"></script>
+<script src="session.js?v=20261229a"></script>
+<script src="crumb.js?v=20261229a"></script>
+<script src="config.js?v=20261229a"></script>
+<script src="store.js?v=20261229a"></script>
+<script src="api.js?v=20261229a"></script>
+<script src="pm-report.js?v=20261229a"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
