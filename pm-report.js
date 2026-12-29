@@ -206,19 +206,11 @@
       })(0);
     });
   }
-  /* บันทึกไฟล์ + แก้ XML ของ SheetJS ที่ใส่ attribute level="1" เกินมาใน <col> (Excel ถือว่าไฟล์เสีย) ให้เหลือ outlineLevel อย่างเดียว */
-  function saveXlsx(X, wb, fn) {
-    var out = X.write(wb, { bookType: 'xlsx', type: 'array' });
-    try {
-      var z = X.CFB.read(new Uint8Array(out), { type: 'array' }), dec = new TextDecoder(), enc = new TextEncoder();
-      z.FullPaths.forEach(function (p, i) {
-        if (!/xl\/worksheets\/sheet\d+\.xml$/.test(p)) return;
-        var f = z.FileIndex[i], xml = dec.decode(f.content);
-        if (xml.indexOf(' level="') < 0) return;
-        f.content = enc.encode(xml.replace(/ level="\d+"/g, '')); f.size = f.content.length;
-      });
-      out = X.CFB.write(z, { fileType: 'zip', type: 'array' });
-    } catch (e) { console.warn('xlsx patch', e); }
+  /* บันทึกไฟล์: ผ่าน XlsxExtras (แก้ <col level> + ใส่ Excel Table และ Slicer ของคอลัมน์ ผล) */
+  function saveXlsx(X, wb, specs, fn) {
+    var out = X.write(wb, { bookType: 'xlsx', type: 'array', bookSST: true });
+    try { out = window.XlsxExtras.patch(X, out, specs); }
+    catch (e) { console.warn('xlsx extras', e); try { out = window.XlsxExtras.patch(X, X.write(wb, { bookType: 'xlsx', type: 'array' }), []); } catch (e2) {} }
     var a = document.createElement('a'), url = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     a.href = url; a.download = fn; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
@@ -228,7 +220,7 @@
     if (!navigator.onLine) { toast('ต้องต่อเน็ตเพื่อ export'); return; }
     var old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังเตรียม ' + keys.length + ' เครื่อง…';
     Promise.all([loadXlsx(), opt && opt.one ? Promise.resolve((function () { var o = {}; o[keys[0]] = opt.one; return o; })()) : fetchDetails(keys)]).then(function (r) {
-      var X = r[0], det = r[1], wb = X.utils.book_new(), used = {};
+      var X = r[0], det = r[1], wb = X.utils.book_new(), used = {}, specs = [];
       var list = keys.map(function (k) { return det[k]; }).filter(Boolean);
       if (list.length > 1) {
         var sum = [['PM report', D ? D.month : ''], [], ['Section', 'Type', 'หมายเลขเครื่อง', 'Series', 'PM period', 'Job', 'ชื่อคนทำ PM', 'เวลาเข้าทำ', 'ส่งล่าสุด', 'ทำแล้ว (ข้อ)', 'ทั้งหมด (ข้อ)', 'Progression %', 'วันที่แล้วเสร็จ', 'ส่ง (ครั้ง)', 'เวลาทำ PM (นาที)']];
@@ -256,7 +248,8 @@
         aoa[tHead][0] = 'เวลาทำ PM แยกตามครั้งที่ส่ง →';
         aoa.push([]);
         var hdr = aoa.length;
-        aoa.push(['Procedure number', 'No.', 'Point', 'Detail', 'Criteria', 'ผล (OK/NG/NA)', 'Result', 'Unit', 'Note', 'FIXED', 'ผู้ทำ', 'เวลาส่ง', 'รูป']);
+        var HEADERS = ['Procedure number', 'No.', 'Point', 'Detail', 'Criteria', 'ผล (OK/NG/NA)', 'Result', 'Unit', 'Note', 'FIXED', 'ผู้ทำ', 'เวลาส่ง', 'รูป'];
+        aoa.push(HEADERS);
         var rows = sortRows(d.rows), first = aoa.length;
         rows.forEach(function (x) { aoa.push([x.proc, x.no, x.point, x.detail, x.criteria, x.v || 'ยังไม่ทำ', x.res, x.unit, x.note, x.fixed ? 'Y' : '', x.name, fmtDT(x.send), x.photo ? 'ดูรูป' : '']); });
         var ws = X.utils.aoa_to_sheet(aoa);
@@ -281,10 +274,12 @@
         var nm = String(d.machine + (keys.length > 1 && list.filter(function (o) { return o.machine === d.machine; }).length > 1 ? ' ' + d.period : '')).replace(/[\\\/?*\[\]:]/g, '-').slice(0, 31), base = nm, i = 2;
         while (used[nm.toLowerCase()]) { nm = base.slice(0, 28) + '-' + (i++); }
         used[nm.toLowerCase()] = 1;
+        // ตารางข้อมูล = Excel Table + Slicer คอลัมน์ "ผล (OK/NG/NA)" วางข้างตาราง (คอลัมน์ N)
+        if (rows.length) specs.push({ sheet: wb.SheetNames.length, ref: 'A' + (hdr + 1) + ':M' + (first + rows.length), headers: HEADERS, slicerCol: 6, caption: 'ผล (OK/NG/NA)', anchor: { col: 13, row: hdr } });
         X.utils.book_append_sheet(wb, ws, nm);
       });
       var fn = 'PM_report_' + (list.length === 1 ? list[0].machine + '_' : '') + (list[0] ? list[0].month : '') + '.xlsx';
-      saveXlsx(X, wb, fn.replace(/[\\\/:*?"<>|]/g, '-'));
+      saveXlsx(X, wb, specs, fn.replace(/[\\\/:*?"<>|]/g, '-'));
       toast('Export ' + list.length + ' เครื่องแล้ว');
     }).catch(function (er) { toast('Export ไม่สำเร็จ: ' + er.message); }).then(function () { btn.disabled = false; btn.textContent = old; if (btn.id === 'bExport') paintSel(); });
   }
